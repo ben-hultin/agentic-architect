@@ -1,0 +1,23 @@
+# Prices are USD per 1 million tokens. Update before a live run and cite the
+# date you checked the vendor's public price list. These are starting defaults
+# for gpt-4o-mini vs gpt-4o, not a claim about current list prices.
+runs_per_task: 5
+max_retries: 1
+temperature: 0.3
+human_hourly_rate_usd: 80
+sensitivity_rates_usd: [50, 80, 150]
+output_dir: results
+
+models:
+  - key: cheap
+    model_id: gpt-4o-mini
+    provider: openai
+    input_price_per_million: 0.15
+    output_price_per_million: 0.60
+    mock_success_rate: 0.40
+  - key: frontier
+    model_id: gpt-4o
+    provider: openai
+    input_price_per_million: 2.50
+    output_price_per_million: 10.00
+    mock_success_rate: 0.80
