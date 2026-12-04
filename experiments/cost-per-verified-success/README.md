@@ -62,9 +62,9 @@ python3 analyze.py --log results/runs.jsonl --hourly-rate 150 --out-dir results
 
 Outputs in the out dir:
 
-- `runs.jsonl` — one record per run
-- `summary.md` — tables meant to paste into a post
-- `summary.csv` — the same numbers
+- `runs.jsonl` — one record per run, flushed after each trial so a crash still leaves paid completions
+- `summary.md` — tables meant to paste into a post (includes mean fix minutes on failures)
+- `summary.csv` — the same numbers, including model × task rows
 - `cpvs.svg` — bar chart of fully-loaded CPVS by model
 
 Update `config.yaml` before a live run: model ids, **current** vendor prices, run count, hourly rate. Cite the price-list date when you publish.

@@ -1,3 +1,4 @@
+import runner_util
 from models import ExperimentConfig, ModelConfig, TaskSpec
 from log_util import read_jsonl
 from runner_util import run_experiment, simulated_fix_minutes
@@ -77,6 +78,74 @@ def test_retries_accumulate_tokens_on_one_run(tmp_path):
     assert row.input_tokens > 0
     assert row.output_tokens > 0
     assert row.token_cost_usd > 0
+
+
+def test_run_experiment_writes_each_record_before_the_next(tmp_path, monkeypatch):
+    log_path = tmp_path / "runs.jsonl"
+    seen_on_disk = []
+    original = runner_util.run_one
+
+    def spy(*args, **kwargs):
+        seen_on_disk.append(len(read_jsonl(log_path)))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(runner_util, "run_one", spy)
+    experiment = ExperimentConfig(
+        runs_per_task=3,
+        max_retries=0,
+        temperature=0.3,
+        human_hourly_rate_usd=80.0,
+        sensitivity_rates_usd=(80.0,),
+        output_dir=str(tmp_path),
+        models=(_model("cheap", 1.0),),
+    )
+    records = run_experiment(
+        tasks=(_task("alpha", "A"),),
+        config=experiment,
+        log_path=log_path,
+        dry_run=True,
+        simulate_human_time=False,
+    )
+    assert seen_on_disk == [0, 1, 2]
+    assert len(records) == 3
+    assert len(read_jsonl(log_path)) == 3
+
+
+def test_partial_log_survives_mid_run_failure(tmp_path, monkeypatch):
+    log_path = tmp_path / "runs.jsonl"
+    calls = {"n": 0}
+    original = runner_util.run_one
+
+    def flaky(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise RuntimeError("boom")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(runner_util, "run_one", flaky)
+    experiment = ExperimentConfig(
+        runs_per_task=3,
+        max_retries=0,
+        temperature=0.3,
+        human_hourly_rate_usd=80.0,
+        sensitivity_rates_usd=(80.0,),
+        output_dir=str(tmp_path),
+        models=(_model("cheap", 1.0),),
+    )
+    try:
+        run_experiment(
+            tasks=(_task("alpha", "A"),),
+            config=experiment,
+            log_path=log_path,
+            dry_run=True,
+            simulate_human_time=False,
+        )
+        assert False, "expected RuntimeError"
+    except RuntimeError:
+        pass
+    surviving = read_jsonl(log_path)
+    assert len(surviving) == 1
+    assert surviving[0].task_id == "alpha"
 
 
 def test_simulate_human_time_only_fills_failures():

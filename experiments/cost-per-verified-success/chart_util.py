@@ -19,6 +19,12 @@ def pct(value: float) -> str:
     return f"{value * 100:.1f}%"
 
 
+def minutes_text(value: float | None) -> str:
+    if value is None:
+        return "n/a"
+    return f"{value:.1f}"
+
+
 def ci_text(ci: tuple[float, float] | None) -> str:
     if ci is None:
         return "n/a"
@@ -50,6 +56,7 @@ def _model_rows(analysis: Analysis) -> list[list[str]]:
                 usd(row.mean_token_cost_usd),
                 usd(row.stdev_token_cost_usd),
                 f"{row.mean_retries:.2f}",
+                minutes_text(row.mean_human_minutes_on_failures),
             ]
         )
     return rows
@@ -121,6 +128,7 @@ def render_summary_markdown(
                     "Mean token $",
                     "Stdev token $",
                     "Mean retries",
+                    "Mean fix min (failures)",
                 ],
                 _model_rows(analysis),
             ),
@@ -173,6 +181,7 @@ def write_summary_csv(path: Path, analysis: Analysis) -> None:
         "stdev_token_cost_usd",
         "mean_retries",
         "mean_human_minutes",
+        "mean_human_minutes_on_failures",
     ]
     lines = [",".join(headers)]
 
@@ -191,6 +200,7 @@ def write_summary_csv(path: Path, analysis: Analysis) -> None:
             "" if row.stdev_token_cost_usd is None else f"{row.stdev_token_cost_usd:.8f}",
             f"{row.mean_retries:.4f}",
             f"{row.mean_human_minutes:.4f}",
+            "" if row.mean_human_minutes_on_failures is None else f"{row.mean_human_minutes_on_failures:.4f}",
         ]
         lines.append(",".join(values))
 
@@ -199,6 +209,8 @@ def write_summary_csv(path: Path, analysis: Analysis) -> None:
         emit("model", row)
     for row in analysis.by_task:
         emit("task", row)
+    for row in analysis.by_model_task:
+        emit("model_task", row)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

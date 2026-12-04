@@ -7,10 +7,10 @@
 
 ## Headline
 
-| Model | N | Verified | Success rate | 95% CI | Token CPVS | Fully-loaded CPVS | Mean token $ | Stdev token $ | Mean retries |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| cheap | 50 | 31 | 62.0% | 48.2%–74.1% | $0.0006 | $12.17 | $0.0003 | $0.0001 | 0.68 |
-| frontier | 50 | 48 | 96.0% | 86.5%–98.9% | $0.0043 | $0.4488 | $0.0042 | $0.0014 | 0.20 |
+| Model | N | Verified | Success rate | 95% CI | Token CPVS | Fully-loaded CPVS | Mean token $ | Stdev token $ | Mean retries | Mean fix min (failures) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| cheap | 50 | 31 | 62.0% | 48.2%–74.1% | $0.0006 | $12.17 | $0.0003 | $0.0001 | 0.68 | 14.9 |
+| frontier | 50 | 48 | 96.0% | 86.5%–98.9% | $0.0043 | $0.4488 | $0.0042 | $0.0014 | 0.20 | 8.0 |
 
 ## Sensitivity to human hourly rate
 

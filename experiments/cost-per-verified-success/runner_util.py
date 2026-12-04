@@ -4,7 +4,7 @@ from pathlib import Path
 
 from cost_util import token_cost_usd
 from dao.llm.llm_dao import complete_prompt
-from log_util import write_jsonl
+from log_util import append_jsonl, write_jsonl
 from models import EXCERPT_CHARS, ExperimentConfig, RunRecord, TaskSpec
 from services.mock_llm_service import stable_hash_int
 from verify_util import golden_output, verify_output
@@ -101,19 +101,19 @@ def run_experiment(
     dry_run: bool,
     simulate_human_time: bool,
 ) -> list[RunRecord]:
+    write_jsonl(log_path, [])
     records: list[RunRecord] = []
     for task in tasks:
         for model in config.models:
             for trial_index in range(config.runs_per_task):
-                records.append(
-                    run_one(
-                        task=task,
-                        model=model,
-                        trial_index=trial_index,
-                        config=config,
-                        dry_run=dry_run,
-                        simulate_human_time=simulate_human_time,
-                    )
+                record = run_one(
+                    task=task,
+                    model=model,
+                    trial_index=trial_index,
+                    config=config,
+                    dry_run=dry_run,
+                    simulate_human_time=simulate_human_time,
                 )
-    write_jsonl(log_path, records)
+                records.append(record)
+                append_jsonl(log_path, record)
     return records

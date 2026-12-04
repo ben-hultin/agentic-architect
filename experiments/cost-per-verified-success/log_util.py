@@ -43,6 +43,13 @@ def write_jsonl(path: Path, records: list[RunRecord]) -> None:
     path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
 
 
+def append_jsonl(path: Path, record: RunRecord) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(asdict(record), ensure_ascii=True) + "\n")
+        handle.flush()
+
+
 def update_human_fix_minutes(path: Path, run_id: str, minutes: float) -> RunRecord:
     records = read_jsonl(path)
     updated: RunRecord | None = None

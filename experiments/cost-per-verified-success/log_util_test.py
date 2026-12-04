@@ -1,4 +1,4 @@
-from log_util import read_jsonl, update_human_fix_minutes, write_jsonl
+from log_util import append_jsonl, read_jsonl, update_human_fix_minutes, write_jsonl
 from models import RunRecord
 
 
@@ -27,6 +27,13 @@ def test_jsonl_roundtrip(tmp_path):
     write_jsonl(path, [_run("abc"), _run("def")])
     rows = read_jsonl(path)
     assert [row.run_id for row in rows] == ["abc", "def"]
+
+
+def test_append_jsonl_adds_one_record(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    write_jsonl(path, [_run("abc")])
+    append_jsonl(path, _run("def"))
+    assert [row.run_id for row in read_jsonl(path)] == ["abc", "def"]
 
 
 def test_update_human_fix_minutes_rewrites_matching_run(tmp_path):

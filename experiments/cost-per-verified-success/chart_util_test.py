@@ -55,7 +55,12 @@ def test_write_analysis_outputs_creates_summary_files(tmp_path):
     summary = (tmp_path / "summary.md").read_text(encoding="utf-8")
     assert "Fully-loaded CPVS" in summary
     assert "dry-run" in summary
-    assert (tmp_path / "summary.csv").exists()
+    assert "Mean fix min (failures)" in summary
+    assert "30.0" in summary
+    csv_text = (tmp_path / "summary.csv").read_text(encoding="utf-8")
+    assert "mean_human_minutes_on_failures" in csv_text
+    assert "model_task" in csv_text
+    assert "cheap/t1" in csv_text
     assert "<svg" in (tmp_path / "cpvs.svg").read_text(encoding="utf-8")
     rendered = render_summary_markdown(summarize_runs(runs, 80.0), config, runs, True)
     assert "parse_invoice_total" not in rendered or "t1" in rendered
