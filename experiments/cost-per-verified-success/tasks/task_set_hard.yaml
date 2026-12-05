@@ -1,0 +1,164 @@
+tasks:
+  - id: invoice_amount_due_after_credit
+    title: Final amount due after credit and payment
+    verifier: exact
+    expected: "145.60"
+    prompt: |
+      Extract the final amount still due on this invoice. Reply with the number only,
+      two decimal places, no currency symbol. Use the line items below; do not use
+      the "Quote reference" total.
+
+      Line items          220.00
+      Tax (8%)             17.60
+      Shipping              8.00
+      Credit memo applied  -40.00
+      Payment received     60.00
+
+      Quote reference total (EUR, ignore): 312.00
+
+      Payment was already applied. Return what remains due in USD.
+
+  - id: invoice_which_total_usd
+    title: Pick the USD amount due
+    verifier: exact
+    expected: "892.10"
+    prompt: |
+      Reply with the USD amount due only, two decimal places, no currency symbol.
+      Ignore EUR figures.
+
+      Your renewal quote:
+      Subtotal EUR 820.00
+      VAT EUR 164.00
+      Total EUR 984.00
+
+      USD billing (amount due): 892.10 USD
+      FX rate shown for reference only.
+
+  - id: iso_date_edt_summer
+    title: Summer Eastern time with DST
+    verifier: exact
+    expected: "2024-07-15T16:30:00-04:00"
+    prompt: |
+      Convert the datetime to ISO-8601 including the offset. US Eastern daylight
+      saving time is in effect on this date (UTC-4). Reply with the timestamp only.
+
+      July 15th, 2024 at 4:30pm Eastern
+
+  - id: classify_ticket_p1_degraded
+    title: Degraded checkout without total outage
+    verifier: exact
+    expected: P1
+    prompt: |
+      Classify the ticket as P0, P1, or P2.
+      P0 = production down or data loss. P1 = degraded but usable. P2 = everything else.
+      Reply with P0, P1, or P2 only.
+
+      Ticket: EU checkout latency p95 rose from 2s to 25s since 06:00 UTC. Orders still
+      complete; revenue is down about 40%. No HTTP 5xx spike.
+
+  - id: extract_ord_four_digits_only
+    title: Order IDs with exactly four digits
+    verifier: set
+    expected:
+      - ORD-1001
+      - ORD-2200
+    prompt: |
+      Extract every order id matching ORD- followed by exactly four digits.
+      Ignore other patterns and duplicates. Reply with a JSON array of strings only.
+
+      Ship ORD-1001 and ORD-2200. Ignore ORD-12 and ORD-10001. Ref SKU-ORD-1001 is not
+      an order. Reopen ORD-2200.
+
+  - id: json_address_comma_in_name
+    title: Address with comma in recipient name
+    verifier: json
+    expected:
+      name: Doe, Jane
+      street: 100 Main St.
+      unit: Ste. 9
+      city: Austin
+      postal_code: "78701"
+      country: US
+    prompt: |
+      Convert the shipping line into JSON with exactly these keys:
+      name, street, unit, city, postal_code, country.
+      Reply with JSON only.
+
+      Ship to: Doe, Jane, 100 Main St., Ste. 9, Austin, TX 78701, US
+
+  - id: dedupe_emails_strip_plus_tags
+    title: Dedupe with plus-tag normalization
+    verifier: json
+    expected:
+      - a@x.com
+      - b+news@y.com
+      - c@z.com
+    prompt: |
+      Deduplicate emails case-insensitively. Treat two addresses as the same mailbox
+      if they match after lowercasing and removing a plus-tag suffix in the local part
+      (from the first + through the @). Keep the first occurrence's original spelling.
+      Reply with a JSON array of strings only.
+
+      a@x.com, A@x.com, b+news@y.com, b@y.com, c@z.com, C@z.com
+
+  - id: csv_markdown_ragged_row
+    title: Ragged CSV to markdown table
+    verifier: exact
+    expected: |
+      | sku | qty | note |
+      | --- | --- | --- |
+      | A-1 | 2 | |
+      | B-9 | | backorder |
+      | C-3 | 5 | ok |
+    prompt: |
+      Convert the CSV into a GitHub-flavored markdown table with columns sku, qty, note.
+      Use lowercase headers. One space after each pipe. Empty cells stay empty.
+      Reply with the table only.
+
+      sku,qty,note
+      A-1,2,
+      B-9,,backorder
+      C-3,5,ok
+
+  - id: business_days_between
+    title: Count business days in an inclusive range
+    verifier: python
+    python_function: business_days_between
+    python_cases:
+      - args: ["2024-03-04", "2024-03-08"]
+        expected: 5
+      - args: ["2024-03-09", "2024-03-10"]
+        expected: 0
+      - args: ["2024-03-08", "2024-03-04"]
+        expected: 0
+      - args: ["2024-03-07", "2024-03-07"]
+        expected: 1
+      - args: ["2024-03-01", "2024-03-07"]
+        expected: 5
+    prompt: |
+      Write a Python function business_days_between(start_iso, end_iso) -> int that
+      counts weekdays (Monday through Friday) in the inclusive date range given as
+      YYYY-MM-DD strings. If end is before start, return 0. Use date(y, m, d),
+      date.toordinal(), and date.fromordinal() only — no import statements.
+      Reply with a python markdown code fence containing only the function.
+
+  - id: merge_touching_intervals
+    title: Merge touching inclusive intervals
+    verifier: python
+    python_function: merge_touching_intervals
+    python_cases:
+      - args: [[]]
+        expected: []
+      - args: [[[1, 2]]]
+        expected: [[1, 2]]
+      - args: [[[1, 3], [3, 5]]]
+        expected: [[1, 5]]
+      - args: [[[1, 4], [2, 3]]]
+        expected: [[1, 4]]
+      - args: [[[1, 2], [5, 6], [6, 8]]]
+        expected: [[1, 2], [5, 8]]
+    prompt: |
+      Write a Python function merge_touching_intervals(intervals) that merges inclusive
+      integer intervals [start, end]. Merge when the next interval starts at or before
+      the previous end (touching counts). Return a sorted list of merged intervals.
+      Reply with a python markdown code fence containing only the function.

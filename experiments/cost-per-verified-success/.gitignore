@@ -1,2 +1,4 @@
 results/
+results_hard/
+results_hard_pilot/
 .env

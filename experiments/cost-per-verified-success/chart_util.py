@@ -217,10 +217,11 @@ def write_summary_csv(path: Path, analysis: Analysis) -> None:
 def write_cpvs_svg(path: Path, analysis: Analysis) -> None:
     rows = list(analysis.by_model)
     width = 720
-    height = 280
     left = 160
     bar_h = 28
-    gap = 48
+    gap = 36
+    top = 80
+    height = max(280, top + len(rows) * (bar_h + gap) + 24)
     max_val = max((row.loaded_cpvs or 0.0) for row in rows) or 1.0
     usable = width - left - 80
     parts = [
@@ -229,9 +230,9 @@ def write_cpvs_svg(path: Path, analysis: Analysis) -> None:
         '<text x="24" y="32" fill="#e8edf2" font-size="18" font-family="sans-serif">Fully-loaded cost per verified success</text>',
         '<text x="24" y="52" fill="#8b98a5" font-size="12" font-family="sans-serif">Includes failed runs and human fix time</text>',
     ]
-    colors = ["#6ea8fe", "#3dd68c"]
+    colors = ["#6ea8fe", "#f0b429", "#3dd68c"]
     for index, row in enumerate(rows):
-        y = 80 + index * (bar_h + gap)
+        y = top + index * (bar_h + gap)
         value = row.loaded_cpvs or 0.0
         bar_w = max(4.0, (value / max_val) * usable)
         color = colors[index % len(colors)]

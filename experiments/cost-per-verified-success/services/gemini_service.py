@@ -5,6 +5,10 @@ from google import genai
 from google.genai import types
 
 from models import CompletionResult
+from services.gemini_service_util import (
+    build_generate_content_config,
+    request_timeout_ms,
+)
 
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
 GOOGLE_API_KEY_ENV = "GOOGLE_API_KEY"
@@ -35,7 +39,7 @@ def gemini_chat_complete(
         if generate_content is None:
             client = genai.Client(
                 api_key=api_key,
-                http_options=types.HttpOptions(timeout=timeout_s),
+                http_options=types.HttpOptions(timeout=request_timeout_ms(timeout_s)),
             )
 
             def default_generate(
@@ -54,7 +58,7 @@ def gemini_chat_complete(
         response = generate_content(
             model_id,
             prompt,
-            types.GenerateContentConfig(temperature=temperature),
+            build_generate_content_config(temperature),
         )
         text = response.text or ""
         usage = getattr(response, "usage_metadata", None)

@@ -8,6 +8,7 @@ def test_gemini_chat_complete_reads_usage_and_content():
         assert model == "gemini-3.5-flash-lite"
         assert contents == "Extract the total"
         assert config.temperature == 0.3
+        assert config.automatic_function_calling.disable is True
         return SimpleNamespace(
             text="184.37",
             usage_metadata=SimpleNamespace(

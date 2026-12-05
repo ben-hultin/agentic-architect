@@ -10,11 +10,17 @@ sensitivity_rates_usd: [50, 80, 150]
 output_dir: results
 
 models:
-  - key: cheap
-    model_id: gemini-3.5-flash-lite
+  - key: budget
+    model_id: gemini-3.1-flash-lite
     provider: gemini
-    input_price_per_million: 0.30
-    output_price_per_million: 2.50
+    input_price_per_million: 0.20
+    output_price_per_million: 1.50
+    mock_success_rate: 0.30
+  - key: cheap
+    model_id: gemini-3.6-flash
+    provider: gemini
+    input_price_per_million: 0.50
+    output_price_per_million: 3.00
     mock_success_rate: 0.40
   - key: frontier
     model_id: gemini-4-hydrogen

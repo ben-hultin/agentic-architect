@@ -1,15 +1,16 @@
 # Cost per verified success
 
-- Mode: **live API**
-- Runs: **100** (79 verified)
+- Mode: **dry-run / mock (not live API data)**
+- Runs: **150** (103 verified)
 - Human hourly rate: **$80**
-- Models: cheap (gemini-3.5-flash-lite), frontier (gemini-4-hydrogen)
+- Models: budget (gemini-3.1-flash-lite), cheap (gemini-3.6-flash), frontier (gemini-4-hydrogen)
 
 ## Headline
 
 | Model | N | Verified | Success rate | 95% CI | Token CPVS | Fully-loaded CPVS | Mean token $ | Stdev token $ | Mean retries | Mean fix min (failures) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| cheap | 50 | 31 | 62.0% | 48.2%–74.1% | $0.0016 | $12.17 | $0.0010 | $0.0003 | 0.68 | 14.9 |
+| budget | 50 | 24 | 48.0% | 34.8%–61.5% | $0.0013 | $26.39 | $0.0006 | $0.0001 | 0.76 | 18.3 |
+| cheap | 50 | 31 | 62.0% | 48.2%–74.1% | $0.0022 | $12.17 | $0.0014 | $0.0004 | 0.68 | 14.9 |
 | frontier | 50 | 48 | 96.0% | 86.5%–98.9% | $0.0029 | $0.4473 | $0.0027 | $0.0009 | 0.20 | 8.0 |
 
 ## Sensitivity to human hourly rate
@@ -18,6 +19,7 @@ Fully-loaded cost per verified success at different values of knowledge-worker t
 
 | Model | $50/hr | $80/hr | $150/hr |
 | --- | --- | --- | --- |
+| budget | $16.49 | $26.39 | $49.48 |
 | cheap | $7.61 | $12.17 | $22.82 |
 | frontier | $0.2806 | $0.4473 | $0.8362 |
 
@@ -25,31 +27,41 @@ Fully-loaded cost per verified success at different values of knowledge-worker t
 
 | Task | N | Verified | Success rate | Token CPVS | Fully-loaded CPVS |
 | --- | --- | --- | --- | --- | --- |
-| clamp_and_sum | 10 | 8 | 80.0% | $0.0031 | $4.17 |
-| classify_ticket | 10 | 9 | 90.0% | $0.0018 | $2.37 |
-| csv_to_markdown | 10 | 8 | 80.0% | $0.0023 | $4.67 |
-| dedupe_emails | 10 | 10 | 100.0% | $0.0017 | $0.0017 |
-| extract_order_ids | 10 | 6 | 60.0% | $0.0031 | $13.78 |
-| fizzbuzz_range | 10 | 6 | 60.0% | $0.0038 | $11.34 |
-| iso_date | 10 | 8 | 80.0% | $0.0023 | $4.50 |
-| json_address | 10 | 8 | 80.0% | $0.0021 | $4.84 |
-| normalize_phone | 10 | 9 | 90.0% | $0.0016 | $2.08 |
-| parse_invoice_total | 10 | 7 | 70.0% | $0.0028 | $8.96 |
+| clamp_and_sum | 15 | 10 | 66.7% | $0.0031 | $10.80 |
+| classify_ticket | 15 | 11 | 73.3% | $0.0019 | $9.09 |
+| csv_to_markdown | 15 | 11 | 73.3% | $0.0022 | $8.12 |
+| dedupe_emails | 15 | 12 | 80.0% | $0.0018 | $6.11 |
+| extract_order_ids | 15 | 8 | 53.3% | $0.0030 | $18.84 |
+| fizzbuzz_range | 15 | 10 | 66.7% | $0.0027 | $9.60 |
+| iso_date | 15 | 11 | 73.3% | $0.0021 | $7.40 |
+| json_address | 15 | 11 | 73.3% | $0.0019 | $8.12 |
+| normalize_phone | 15 | 12 | 80.0% | $0.0016 | $5.67 |
+| parse_invoice_total | 15 | 7 | 46.7% | $0.0036 | $25.15 |
 
 ## Per model × task
 
 | Model/task | Verified | Success rate | Token CPVS | Fully-loaded CPVS |
 | --- | --- | --- | --- | --- |
-| cheap/clamp_and_sum | 3/5 | 60.0% | $0.0020 | $11.11 |
-| cheap/classify_ticket | 4/5 | 80.0% | $0.0013 | $5.33 |
-| cheap/csv_to_markdown | 3/5 | 60.0% | $0.0017 | $12.45 |
-| cheap/dedupe_emails | 5/5 | 100.0% | $0.0007 | $0.0007 |
-| cheap/extract_order_ids | 1/5 | 20.0% | $0.0051 | $82.67 |
-| cheap/fizzbuzz_range | 3/5 | 60.0% | $0.0017 | $15.56 |
-| cheap/iso_date | 3/5 | 60.0% | $0.0017 | $12.00 |
-| cheap/json_address | 3/5 | 60.0% | $0.0016 | $12.89 |
-| cheap/normalize_phone | 4/5 | 80.0% | $0.0008 | $4.67 |
-| cheap/parse_invoice_total | 2/5 | 40.0% | $0.0029 | $31.34 |
+| budget/clamp_and_sum | 2/5 | 40.0% | $0.0019 | $37.34 |
+| budget/classify_ticket | 2/5 | 40.0% | $0.0016 | $39.33 |
+| budget/csv_to_markdown | 3/5 | 60.0% | $0.0012 | $17.33 |
+| budget/dedupe_emails | 2/5 | 40.0% | $0.0018 | $36.67 |
+| budget/extract_order_ids | 2/5 | 40.0% | $0.0014 | $34.00 |
+| budget/fizzbuzz_range | 4/5 | 80.0% | $0.0007 | $7.00 |
+| budget/iso_date | 3/5 | 60.0% | $0.0009 | $15.11 |
+| budget/json_address | 3/5 | 60.0% | $0.0009 | $16.89 |
+| budget/normalize_phone | 3/5 | 60.0% | $0.0012 | $16.45 |
+| budget/parse_invoice_total | 0/5 | 0.0% | n/a | n/a |
+| cheap/clamp_and_sum | 3/5 | 60.0% | $0.0028 | $11.11 |
+| cheap/classify_ticket | 4/5 | 80.0% | $0.0018 | $5.34 |
+| cheap/csv_to_markdown | 3/5 | 60.0% | $0.0024 | $12.45 |
+| cheap/dedupe_emails | 5/5 | 100.0% | $0.0010 | $0.0010 |
+| cheap/extract_order_ids | 1/5 | 20.0% | $0.0072 | $82.67 |
+| cheap/fizzbuzz_range | 3/5 | 60.0% | $0.0024 | $15.56 |
+| cheap/iso_date | 3/5 | 60.0% | $0.0024 | $12.00 |
+| cheap/json_address | 3/5 | 60.0% | $0.0022 | $12.89 |
+| cheap/normalize_phone | 4/5 | 80.0% | $0.0012 | $4.67 |
+| cheap/parse_invoice_total | 2/5 | 40.0% | $0.0041 | $31.34 |
 | frontier/clamp_and_sum | 5/5 | 100.0% | $0.0037 | $0.0037 |
 | frontier/classify_ticket | 5/5 | 100.0% | $0.0022 | $0.0022 |
 | frontier/csv_to_markdown | 5/5 | 100.0% | $0.0027 | $0.0027 |

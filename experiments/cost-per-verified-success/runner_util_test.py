@@ -1,7 +1,7 @@
 import runner_util
 from models import ExperimentConfig, ModelConfig, TaskSpec
 from log_util import read_jsonl
-from runner_util import run_experiment, simulated_fix_minutes
+from runner_util import SIMULATED_FIX_BASE_MINUTES, run_experiment, simulated_fix_minutes
 
 
 def _task(task_id: str, expected: str) -> TaskSpec:
@@ -153,6 +153,11 @@ def test_simulate_human_time_only_fills_failures():
     failed = simulated_fix_minutes("cheap", "t", 0, verified=False)
     assert failed > 0
     assert simulated_fix_minutes("cheap", "t", 0, verified=False) == failed
+    assert (
+        SIMULATED_FIX_BASE_MINUTES["budget"]
+        > SIMULATED_FIX_BASE_MINUTES["cheap"]
+        > SIMULATED_FIX_BASE_MINUTES["frontier"]
+    )
 
 
 def test_full_task_set_dry_run_writes_one_hundred_runs(tmp_path):
@@ -171,7 +176,7 @@ def test_full_task_set_dry_run_writes_one_hundred_runs(tmp_path):
         simulate_human_time=True,
     )
     expected = len(tasks) * len(config.models) * config.runs_per_task
-    assert expected == 100
-    assert len(records) == 100
+    assert expected == 150
+    assert len(records) == 150
     assert any(row.human_fix_minutes > 0 for row in records)
     assert any(row.verified for row in records)

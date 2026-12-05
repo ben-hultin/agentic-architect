@@ -10,10 +10,17 @@ from services.mock_llm_service import stable_hash_int
 from verify_util import golden_output, verify_output
 
 
+SIMULATED_FIX_BASE_MINUTES = {
+    "budget": 15.0,
+    "cheap": 12.0,
+    "frontier": 5.0,
+}
+
+
 def simulated_fix_minutes(model_key: str, task_id: str, trial_index: int, verified: bool) -> float:
     if verified:
         return 0.0
-    base = 12.0 if model_key == "cheap" else 5.0
+    base = SIMULATED_FIX_BASE_MINUTES.get(model_key, 10.0)
     jitter = stable_hash_int(f"fix:{model_key}:{task_id}:{trial_index}") % 7
     return base + jitter
 

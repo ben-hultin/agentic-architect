@@ -1,0 +1,27 @@
+# One trial per task/model for live calibration before a full hard-set run.
+runs_per_task: 1
+max_retries: 1
+temperature: 0.3
+human_hourly_rate_usd: 80
+sensitivity_rates_usd: [50, 80, 150]
+output_dir: results_hard_pilot
+
+models:
+  - key: budget
+    model_id: gemini-3.1-flash-lite
+    provider: gemini
+    input_price_per_million: 0.20
+    output_price_per_million: 1.50
+    mock_success_rate: 0.30
+  - key: cheap
+    model_id: gemini-3.6-flash
+    provider: gemini
+    input_price_per_million: 0.50
+    output_price_per_million: 3.00
+    mock_success_rate: 0.40
+  - key: frontier
+    model_id: gemini-4-hydrogen
+    provider: gemini
+    input_price_per_million: 1.50
+    output_price_per_million: 7.50
+    mock_success_rate: 0.80

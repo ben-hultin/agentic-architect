@@ -1,8 +1,10 @@
 import json
 import re
+from datetime import date
 from typing import Any
 
 from models import TaskSpec
+from verify_python_golden_util import golden_python_fenced, has_python_golden
 
 FORBIDDEN_PYTHON = ("import ", "open(", "exec(", "eval(", "__")
 FENCE_RE = re.compile(r"```(?:([a-zA-Z0-9_+-]+)\n)?(.*?)```", re.DOTALL)
@@ -65,7 +67,22 @@ def _verify_python(task: TaskSpec, output: str) -> bool:
         return False
     namespace: dict[str, Any] = {}
     try:
-        exec(source, {"__builtins__": {"range": range, "len": len, "min": min, "max": max, "sum": sum, "str": str, "int": int, "float": float, "list": list}}, namespace)
+        sandbox = {
+            "__builtins__": {
+                "range": range,
+                "len": len,
+                "min": min,
+                "max": max,
+                "sum": sum,
+                "str": str,
+                "int": int,
+                "float": float,
+                "list": list,
+                "sorted": sorted,
+            },
+            "date": date,
+        }
+        exec(source, sandbox, namespace)
         fn = namespace.get(task.python_function)
         if not callable(fn):
             return False
@@ -89,31 +106,9 @@ def golden_output(task: TaskSpec) -> str:
 
 
 def _golden_python(task: TaskSpec) -> str:
-    if task.python_function == "fizzbuzz_range":
-        return (
-            "```python\n"
-            "def fizzbuzz_range(n):\n"
-            "    out = []\n"
-            "    for i in range(1, n + 1):\n"
-            "        if i % 15 == 0:\n"
-            "            out.append('FizzBuzz')\n"
-            "        elif i % 3 == 0:\n"
-            "            out.append('Fizz')\n"
-            "        elif i % 5 == 0:\n"
-            "            out.append('Buzz')\n"
-            "        else:\n"
-            "            out.append(str(i))\n"
-            "    return out\n"
-            "```"
-        )
-    if task.python_function == "clamp_and_sum":
-        return (
-            "```python\n"
-            "def clamp_and_sum(values, lo, hi):\n"
-            "    return sum(min(hi, max(lo, v)) for v in values)\n"
-            "```"
-        )
-    raise ValueError(f"no golden python for {task.python_function}")
+    if not task.python_function:
+        raise ValueError("python_function is required")
+    return golden_python_fenced(task.python_function)
 
 
 def wrong_output(task: TaskSpec) -> str:
