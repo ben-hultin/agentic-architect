@@ -13,7 +13,7 @@ The reverse is also possible. The experiment exists to produce the number, not t
 ## Method
 
 1. Ten small, realistic tasks (invoice total, phone/E.164, JSON address, ticket priority, ISO date, order-id extraction, CSV→markdown, email dedupe, two tiny Python functions). Each has a deterministic verifier.
-2. Two models from `config.yaml` (default: `cheap` = gpt-4o-mini, `frontier` = gpt-4o).
+2. Two models from `config.yaml` (default: `cheap` = gemini-3.5-flash-lite, `frontier` = gemini-4-hydrogen).
 3. Each model runs each task **5** times (`runs_per_task`). Temperature is 0.3 so trials can still vary.
 4. A run may retry up to `max_retries` extra completions if verification fails. Tokens from every attempt are billed to that run. `retries` is the extra attempt count. Observed success rate is therefore higher than the per-attempt `mock_success_rate` used in dry-run.
 5. A run is a **verified success** only if the final output passes the task verifier. There is no partial credit.
@@ -50,7 +50,7 @@ python3 -m pytest
 Live run (keys in the environment only):
 
 ```bash
-export OPENAI_API_KEY=...
+export GEMINI_API_KEY=...
 python3 runner.py --out-dir results
 ```
 
@@ -98,6 +98,6 @@ Then rerun `analyze.py`. Successful runs can stay at 0 minutes unless you still 
 - `tasks/task_set.yaml` — the ten tasks
 - `runner.py` / `analyze.py` / `record_fix_time.py` — CLIs
 - `dao/llm/` — completion API hook
-- `services/` — OpenAI HTTP + mock
+- `services/` — Gemini (`google-genai`) + mock
 - `*_test.py` — tests next to the code they cover
 - `sample_results/` — checked-in dry-run snapshot (not live data)

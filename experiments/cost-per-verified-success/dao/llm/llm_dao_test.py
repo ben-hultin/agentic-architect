@@ -3,19 +3,19 @@ import pytest
 from dao.llm.llm_dao import complete_prompt
 from models import ModelConfig
 
-
 CHEAP = ModelConfig(
     key="cheap",
-    model_id="gpt-4o-mini",
-    provider="openai",
-    input_price_per_million=0.15,
-    output_price_per_million=0.60,
+    model_id="gemini-3.5-flash-lite",
+    provider="gemini",
+    input_price_per_million=0.30,
+    output_price_per_million=2.50,
     mock_success_rate=1.0,
 )
 
 
 def test_dry_run_does_not_require_api_key(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     result = complete_prompt(
         prompt="Return 1",
         model=CHEAP,
@@ -30,9 +30,10 @@ def test_dry_run_does_not_require_api_key(monkeypatch):
     assert result.input_tokens > 0
 
 
-def test_live_openai_without_key_raises(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
+def test_live_gemini_without_key_raises(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
         complete_prompt(
             prompt="Return 1",
             model=CHEAP,

@@ -1,12 +1,16 @@
-import os
 import time
 
 from models import CompletionResult, ModelConfig, TaskSpec
+from services.gemini_service import gemini_chat_complete, resolve_gemini_api_key
 from services.mock_llm_service import mock_complete
-from services.openai_service import openai_chat_complete
 
-OPENAI_API_KEY_ENV = "OPENAI_API_KEY"
+GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
+GOOGLE_API_KEY_ENV = "GOOGLE_API_KEY"
 DEFAULT_TIMEOUT_S = 60.0
+_MISSING_KEY_MSG = (
+    f"{GEMINI_API_KEY_ENV} or {GOOGLE_API_KEY_ENV} is not set. "
+    "Export one in the environment; do not commit keys."
+)
 
 
 def complete_prompt(
@@ -30,26 +34,24 @@ def complete_prompt(
             attempt=attempt,
             golden_text=golden_text,
         )
-    if model.provider == "openai":
-        api_key = os.environ.get(OPENAI_API_KEY_ENV)
-        if not api_key:
-            raise RuntimeError(
-                f"{OPENAI_API_KEY_ENV} is not set. Export it in the environment; do not commit keys."
-            )
-        started = time.monotonic()
-        result = openai_chat_complete(
-            model_id=model.model_id,
-            prompt=prompt,
-            api_key=api_key,
-            temperature=temperature,
-            timeout_s=DEFAULT_TIMEOUT_S,
-        )
-        latency_ms = int((time.monotonic() - started) * 1000)
-        return CompletionResult(
-            text=result.text,
-            input_tokens=result.input_tokens,
-            output_tokens=result.output_tokens,
-            latency_ms=latency_ms,
-            error=result.error,
-        )
-    raise ValueError(f"unsupported provider: {model.provider}")
+    if model.provider != "gemini":
+        raise ValueError(f"unsupported provider: {model.provider}")
+    api_key = resolve_gemini_api_key()
+    if not api_key:
+        raise RuntimeError(_MISSING_KEY_MSG)
+    started = time.monotonic()
+    result = gemini_chat_complete(
+        model_id=model.model_id,
+        prompt=prompt,
+        api_key=api_key,
+        temperature=temperature,
+        timeout_s=DEFAULT_TIMEOUT_S,
+    )
+    latency_ms = int((time.monotonic() - started) * 1000)
+    return CompletionResult(
+        text=result.text,
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+        latency_ms=latency_ms,
+        error=result.error,
+    )

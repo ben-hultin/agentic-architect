@@ -1,6 +1,7 @@
 # Prices are USD per 1 million tokens. Update before a live run and cite the
-# date you checked the vendor's public price list. These are starting defaults
-# for gpt-4o-mini vs gpt-4o, not a claim about current list prices.
+# date you checked the vendor's public price list. Defaults mirror
+# https://aistudio.google.com/docs/latest-model (checked 2026-12-04); not a
+# claim about current list prices.
 runs_per_task: 5
 max_retries: 1
 temperature: 0.3
@@ -10,14 +11,14 @@ output_dir: results
 
 models:
   - key: cheap
-    model_id: gpt-4o-mini
-    provider: openai
-    input_price_per_million: 0.15
-    output_price_per_million: 0.60
+    model_id: gemini-3.5-flash-lite
+    provider: gemini
+    input_price_per_million: 0.30
+    output_price_per_million: 2.50
     mock_success_rate: 0.40
   - key: frontier
-    model_id: gpt-4o
-    provider: openai
-    input_price_per_million: 2.50
-    output_price_per_million: 10.00
+    model_id: gemini-4-hydrogen
+    provider: gemini
+    input_price_per_million: 1.50
+    output_price_per_million: 7.50
     mock_success_rate: 0.80
