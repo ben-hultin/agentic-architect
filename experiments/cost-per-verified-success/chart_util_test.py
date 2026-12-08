@@ -54,6 +54,8 @@ def test_write_analysis_outputs_creates_summary_files(tmp_path):
     assert analysis.overall.n == 3
     summary = (tmp_path / "summary.md").read_text(encoding="utf-8")
     assert "Fully-loaded CPVS" in summary
+    assert "Total token $" in summary
+    assert "Total cost $" in summary
     assert "dry-run" in summary
     assert "Mean fix min (failures)" in summary
     assert "30.0" in summary

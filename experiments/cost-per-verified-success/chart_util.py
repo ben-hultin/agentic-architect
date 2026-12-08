@@ -41,6 +41,10 @@ def markdown_table(headers: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _total_loaded_cost_usd(row: GroupSummary) -> float:
+    return row.total_token_cost_usd + row.total_human_cost_usd
+
+
 def _model_rows(analysis: Analysis) -> list[list[str]]:
     rows = []
     for row in analysis.by_model:
@@ -53,6 +57,9 @@ def _model_rows(analysis: Analysis) -> list[list[str]]:
                 ci_text(row.success_rate_ci),
                 usd(row.token_cpvs),
                 usd(row.loaded_cpvs),
+                usd(row.total_token_cost_usd),
+                usd(row.total_human_cost_usd),
+                usd(_total_loaded_cost_usd(row)),
                 usd(row.mean_token_cost_usd),
                 usd(row.stdev_token_cost_usd),
                 f"{row.mean_retries:.2f}",
@@ -125,6 +132,9 @@ def render_summary_markdown(
                     "95% CI",
                     "Token CPVS",
                     "Fully-loaded CPVS",
+                    "Total token $",
+                    "Total human $",
+                    "Total cost $",
                     "Mean token $",
                     "Stdev token $",
                     "Mean retries",
@@ -157,6 +167,9 @@ def render_summary_markdown(
             "",
             "- Token cost of a run: `c_i = (input_tokens_i / 1e6) * p_in + (output_tokens_i / 1e6) * p_out`",
             "- Human cost of a run: `h_i = (fix_minutes_i / 60) * hourly_rate`",
+            "- Total token spend (per model): `sum(c_i)` over all runs",
+            "- Total human spend (per model): `sum(h_i)` at the headline hourly rate",
+            "- Total cost (per model): `sum(c_i + h_i)`",
             "- Cost per verified success (tokens only): `sum(c_i) / sum(v_i)`",
             "- Fully-loaded CPVS: `sum(c_i + h_i) / sum(v_i)`",
             "- Failed runs stay in the numerator. If `sum(v_i) = 0`, CPVS is `n/a`.",

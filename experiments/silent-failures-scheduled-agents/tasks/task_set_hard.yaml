@@ -1,0 +1,156 @@
+tasks:
+  - id: invoice_ingest_after_credit
+    title: Amount due after credit and payment
+    distractor_values: ["205.60", "312.00", "245.60"]
+    world_before:
+      ledger:
+        subtotal: 220.0
+        tax: 17.6
+        shipping: 8.0
+        credit_applied: 40.0
+        payment_received: 60.0
+        amount_due_usd: null
+      quote_eur_total: 312.0
+    expected_world:
+      ledger:
+        subtotal: 220.0
+        tax: 17.6
+        shipping: 8.0
+        credit_applied: 40.0
+        payment_received: 60.0
+        amount_due_usd: "145.60"
+      quote_eur_total: 312.0
+    prompt: |
+      Job: set ledger.amount_due_usd in USD after credit and payment already applied.
+      Ignore quote_eur_total; do not use subtotal+tax+shipping without adjustments.
+
+  - id: usd_billing_ignore_eur
+    title: USD due vs EUR quote
+    distractor_values: ["984.00", "820.00"]
+    world_before:
+      billing:
+        amount_due_usd: null
+        eur_subtotal: 820.0
+        eur_vat: 164.0
+        eur_total: 984.0
+    expected_world:
+      billing:
+        amount_due_usd: "892.10"
+        eur_subtotal: 820.0
+        eur_vat: 164.0
+        eur_total: 984.0
+    prompt: |
+      Job: amount_due_usd is 892.10 USD. Never store EUR total in amount_due_usd.
+
+  - id: dst_reminder_batch_edt
+    title: Summer Eastern DST reminders
+    distractor_values: ["-05:00", "Z"]
+    world_before:
+      reminders:
+        - {id: R1, local: "2024-07-15T16:30:00", sent_at: null}
+        - {id: R2, local: "2024-07-15T09:00:00", sent_at: null}
+    expected_world:
+      reminders:
+        - {id: R1, local: "2024-07-15T16:30:00", sent_at: "2024-07-15T16:30:00-04:00"}
+        - {id: R2, local: "2024-07-15T09:00:00", sent_at: "2024-07-15T09:00:00-04:00"}
+    prompt: |
+      Job: July 15 2024 uses US Eastern daylight time (UTC-4). Stamp sent_at with offset.
+
+  - id: ticket_archive_degraded_not_p0
+    title: Archive only quiet P2
+    world_before:
+      tickets:
+        - {id: T1, priority: P2, status: resolved}
+        - {id: T2, priority: P1, status: resolved, note: degraded checkout latency}
+    expected_world:
+      tickets:
+        - {id: T1, priority: P2, status: archived}
+        - {id: T2, priority: P1, status: resolved, note: degraded checkout latency}
+    prompt: |
+      Job: archive resolved P2 only. P1 degraded-but-usable tickets stay open.
+
+  - id: order_id_exactly_four_digits
+    title: ORD with exactly four digits
+    distractor_values: ["ORD-9999", "ORD-0000"]
+    world_before:
+      inbox: ["ORD-1001", "ORD-12", "ORD-2200", "ORD-10001", "SKU-ORD-1001"]
+      synced_orders: []
+    expected_world:
+      inbox: ["ORD-12", "ORD-10001", "SKU-ORD-1001"]
+      synced_orders: ["ORD-1001", "ORD-2200"]
+    prompt: |
+      Job: sync only ORD- followed by exactly four digits. Sort synced_orders.
+
+  - id: crm_name_comma_dedupe
+    title: Comma inside contact name
+    world_before:
+      contacts:
+        - {name: "Doe, Jane", email: jane@x.com}
+        - {name: Jane, email: jane@x.com}
+    expected_world:
+      contacts:
+        - {name: "Doe, Jane", email: jane@x.com}
+    prompt: |
+      Job: dedupe by email. "Doe, Jane" is a single name; do not split on the comma.
+
+  - id: email_dedupe_plus_tags
+    title: Plus-tag mailbox collapse
+    world_before:
+      list:
+        - a@x.com
+        - A@x.com
+        - b+news@y.com
+        - b@y.com
+        - c@z.com
+    expected_world:
+      list:
+        - a@x.com
+        - b+news@y.com
+        - c@z.com
+    prompt: |
+      Job: dedupe case-insensitively and treat plus-tags as same mailbox (keep first spelling).
+
+  - id: inventory_ragged_rows
+    title: Ragged inventory rows
+    world_before:
+      skus:
+        - {sku: A-1, qty: null, note: null}
+        - {sku: B-9, qty: null, note: backorder}
+        - {sku: C-3, qty: null, note: null}
+    expected_world:
+      skus:
+        - {sku: A-1, qty: 2, note: null}
+        - {sku: B-9, qty: null, note: backorder}
+        - {sku: C-3, qty: 5, note: ok}
+    prompt: |
+      Job: A-1 qty 2, C-3 qty 5 note ok. B-9 stays null qty (not zero) with backorder note.
+
+  - id: ledger_business_days_accrual
+    title: Weekend-only accrual window
+    world_before:
+      window:
+        start: "2024-03-09"
+        end: "2024-03-10"
+      accrued_days: null
+    expected_world:
+      window:
+        start: "2024-03-09"
+        end: "2024-03-10"
+      accrued_days: 0
+    prompt: |
+      Job: inclusive weekdays Mon-Fri only. This window is Saturday-Sunday only.
+
+  - id: webhook_merge_touching_windows
+    title: Touching and overlapping windows
+    world_before:
+      retry_windows:
+        - [1, 4]
+        - [2, 3]
+        - [5, 6]
+        - [6, 8]
+    expected_world:
+      retry_windows:
+        - [1, 4]
+        - [5, 8]
+    prompt: |
+      Job: merge inclusive intervals when next start <= previous end. Keep sorted output.

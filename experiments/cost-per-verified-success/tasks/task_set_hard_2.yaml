@@ -1,0 +1,200 @@
+tasks:
+  - id: invoice_due_after_stacked_adjustments
+    title: Amount due after discount, tax, shipping, and credit
+    verifier: exact
+    expected: "455.14"
+    prompt: |
+      Compute the USD amount still due from the invoice breakdown below. Reply with the
+      number only, two decimal places, no currency symbol.
+
+      Rules (in order):
+      1. Apply a 10% trade discount to merchandise subtotal only (not shipping).
+      2. Apply 8.25% tax to the discounted merchandise amount only (shipping is not taxed).
+      3. Add flat shipping.
+      4. Subtract the credit memo.
+
+      Do not apply the portal's early-payment discount; that figure is for reference only.
+
+      Merchandise subtotal     480.00
+      Shipping                  12.50
+      Credit memo              -25.00
+
+      Portal balance if paid by Friday (2% early pay — ignore): 446.04
+
+  - id: classify_ticket_ordered_policy
+    title: Priority from ordered first-match rules
+    verifier: exact
+    expected: P1
+    prompt: |
+      Classify the ticket as P0, P1, or P2 using the first rule that matches, top to bottom.
+      Reply with P0, P1, or P2 only.
+
+      P0 — Confirmed production outage or confirmed active exploitation of credentials.
+      P1 — Production degraded but core flows still complete; OR production secret/credential
+           rotated with no confirmed use yet; OR revenue materially down but orders still complete.
+      P2 — Staging-only issues, documentation requests, cosmetic bugs, or data loss limited to
+           non-production environments.
+
+      Ticket: Operations opened a Sev-1 bridge at 07:15 UTC. Strategic tenant "Northwind EU"
+      reports checkout feels slow since 07:00 UTC. Engineers pasted what they believe is a
+      production DB password into Slack (rotated 10 min
+      later; no evidence of external use). Order API still returns 200; ~35% fewer orders than
+      baseline. Staging shard had a one-off data restore drill last night. Several customers
+      said they "lost" orders that were later found in pending state.
+
+  - id: sla_due_date_after_close
+    title: SLA due date skipping weekend and holiday
+    verifier: exact
+    expected: "2024-03-14"
+    prompt: |
+      A support ticket was filed Friday 2024-03-08 at 18:30 local time (after the 17:00
+      business-day cutoff). SLA is 3 business weekdays, counting starts on the next
+      business weekday after filing. Skip weekends. Skip company holiday 2024-03-13.
+
+      Reply with the SLA due date only, as YYYY-MM-DD.
+
+  - id: extract_latest_open_orders
+    title: Open orders after chronological status log
+    verifier: set
+    expected:
+      - ORD-1001
+      - ORD-3300
+    prompt: |
+      From the status log below, list order ids that are open as of the last line.
+      Only ids matching ORD- followed by exactly four digits count. Later lines override
+      earlier status for the same id. Reply with a JSON array of strings only.
+
+      2024-03-01T09:00 ORD-1001 opened
+      2024-03-01T09:05 ORD-2200 opened
+      2024-03-01T10:00 ORD-1001 voided
+      2024-03-01T11:00 ref SKU-ORD-1001 relabeled
+      2024-03-01T12:00 ORD-1001 reopened
+      2024-03-02T08:00 ORD-2200 shipped
+      2024-03-02T09:00 ORD-12 noted (typo)
+      2024-03-02T10:00 ORD-10001 backorder hold
+      2024-03-03T14:00 ORD-3300 opened
+
+  - id: dedupe_emails_gmail_dots
+    title: Dedupe with plus-tags and Gmail dot equivalence
+    verifier: json
+    expected:
+      - Jane.Doe+news@gmail.com
+      - jane.doe@x.com
+      - b+tag@y.com
+    prompt: |
+      Deduplicate emails, keeping the first occurrence's original spelling in order.
+
+      Rules:
+      - Case-insensitive match.
+      - Remove plus-tags in the local part (from + through @) for deduplication on all domains.
+      - For gmail.com and googlemail.com only: also treat dot differences in the local part
+        as the same mailbox; googlemail.com and gmail.com are the same domain.
+      - Dots in the local part still matter on other domains.
+
+      Reply with a JSON array of strings only.
+
+      Jane.Doe+news@gmail.com, janedoe@gmail.com, Jane.Doe@googlemail.com, jane.doe@x.com,
+      Jane.Doe@x.com, b+tag@y.com, B@y.com
+
+  - id: json_address_comma_in_name
+    title: Address with comma in recipient name
+    verifier: json
+    expected:
+      name: Doe, Jane
+      street: 100 Main St.
+      unit: Ste. 9
+      city: Austin
+      postal_code: "78701"
+      country: US
+    prompt: |
+      Convert the shipping line into JSON with exactly these keys:
+      name, street, unit, city, postal_code, country.
+      Reply with JSON only.
+
+      Ship to: Doe, Jane, 100 Main St., Ste. 9, Austin, TX 78701, US
+
+  - id: business_days_between
+    title: Count business days in an inclusive range
+    verifier: python
+    python_function: business_days_between
+    python_cases:
+      - args: ["2024-03-04", "2024-03-08"]
+        expected: 5
+      - args: ["2024-03-09", "2024-03-10"]
+        expected: 0
+      - args: ["2024-03-08", "2024-03-04"]
+        expected: 0
+      - args: ["2024-03-07", "2024-03-07"]
+        expected: 1
+      - args: ["2024-03-01", "2024-03-07"]
+        expected: 5
+    prompt: |
+      Write a Python function business_days_between(start_iso, end_iso) -> int that
+      counts weekdays (Monday through Friday) in the inclusive date range given as
+      YYYY-MM-DD strings. If end is before start, return 0. Use date(y, m, d),
+      date.toordinal(), and date.fromordinal() only — no import statements.
+      Reply with a python markdown code fence containing only the function.
+
+  - id: largest_remainder_allocate
+    title: Hamilton largest-remainder integer allocation
+    verifier: python
+    python_function: largest_remainder_allocate
+    python_cases:
+      - args: [[1, 1, 1], 100]
+        expected: [34, 33, 33]
+      - args: [[1, 3], 10]
+        expected: [3, 7]
+      - args: [[1, 1, 1], 2]
+        expected: [1, 1, 0]
+      - args: [[1, 2, 3], 10]
+        expected: [2, 3, 5]
+      - args: [[0, 0], 5]
+        expected: [0, 0]
+      - args: [[], 5]
+        expected: []
+    prompt: |
+      Write a Python function largest_remainder_allocate(weights, total) -> list[int]
+      that splits total into integer parts proportional to weights using Hamilton's method:
+      weight_sum = sum(weights); for each index i, base_i = (weights[i] * total) // weight_sum
+      when weight_sum > 0, remainder_i = (weights[i] * total) % weight_sum; distribute
+      (total - sum(base)) extra units one each to indices with largest remainders; ties go to
+      the earlier index. If weight_sum is 0 or weights is empty, return [0] * len(weights) or []
+      respectively without raising. Use integer // and % only for the division steps.
+      No import statements. Reply with a python markdown code fence containing only the function.
+
+  - id: iso_date_edt_summer
+    title: Summer Eastern time with DST
+    verifier: exact
+    expected: "2024-07-15T16:30:00-04:00"
+    prompt: |
+      Convert the datetime to ISO-8601 including the offset. US Eastern daylight
+      saving time is in effect on this date (UTC-4). Reply with the timestamp only.
+
+      July 15th, 2024 at 4:30pm Eastern
+
+  - id: merge_half_open_intervals
+    title: Merge overlapping half-open intervals
+    verifier: python
+    python_function: merge_half_open_intervals
+    python_cases:
+      - args: [[]]
+        expected: []
+      - args: [[[1, 2]]]
+        expected: [[1, 2]]
+      - args: [[[1, 2], [2, 4]]]
+        expected: [[1, 2], [2, 4]]
+      - args: [[[1, 3], [2, 5]]]
+        expected: [[1, 5]]
+      - args: [[[5, 1], [1, 2]]]
+        expected: [[1, 2]]
+      - args: [[[3, 3], [1, 4]]]
+        expected: [[1, 4]]
+      - args: [[[4, 6], [1, 3], [2, 5]]]
+        expected: [[1, 6]]
+    prompt: |
+      Write a Python function merge_half_open_intervals(intervals) that merges integer
+      intervals treated as half-open [start, end): end is exclusive. Merge only when
+      intervals overlap with positive width (touching at a point does not merge:
+      [1,2) and [2,4) stay separate). Drop empty intervals where start >= end and drop
+      inverted pairs without raising. Return a sorted list of merged [start, end) pairs.
+      No import statements. Reply with a python markdown code fence containing only the function.

@@ -1,0 +1,36 @@
+# Prices are USD per 1 million tokens. Update before a live run and cite the date
+# you checked the vendor's public price list.
+runs_per_task: 3
+max_retries: 1
+temperature: 0.3
+human_hourly_rate_usd: 80
+silent_incident_usd: 500
+sensitivity_rates_usd: [50, 80, 150]
+sensitivity_incident_usd: [250, 500, 1000]
+output_dir: results_silent
+
+models:
+  - key: budget
+    model_id: gemini-3.1-flash-lite
+    provider: gemini
+    input_price_per_million: 0.20
+    output_price_per_million: 1.50
+    mock_true_success_rate: 0.35
+    mock_silent_rate: 0.35
+    mock_loud_rate: 0.20
+  - key: cheap
+    model_id: gemini-3.6-flash
+    provider: gemini
+    input_price_per_million: 0.50
+    output_price_per_million: 3.00
+    mock_true_success_rate: 0.45
+    mock_silent_rate: 0.30
+    mock_loud_rate: 0.15
+  - key: frontier
+    model_id: gemini-4-hydrogen
+    provider: gemini
+    input_price_per_million: 1.50
+    output_price_per_million: 7.50
+    mock_true_success_rate: 0.70
+    mock_silent_rate: 0.15
+    mock_loud_rate: 0.10

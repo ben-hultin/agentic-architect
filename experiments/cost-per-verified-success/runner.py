@@ -17,7 +17,7 @@ from tasks_util import load_tasks
 def parse_args():
     parser = ArgumentParser(description="Cost-per-verified-success experiment runner")
     parser.add_argument("--config", default="config.yaml")
-    parser.add_argument("--tasks", default="tasks/task_set.yaml")
+    parser.add_argument("--tasks", default="tasks/task_set_hard_2.yaml")
     parser.add_argument("--out-dir", default=None, help="Override config output_dir")
     parser.add_argument(
         "--dry-run",

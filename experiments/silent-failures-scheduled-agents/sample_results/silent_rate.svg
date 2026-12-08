@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="312" viewBox="0 0 720 312">
+<rect width="100%" height="100%" fill="#0b0f14"/>
+<text x="24" y="32" fill="#e8edf2" font-size="18" font-family="sans-serif">Silent failure rate by model</text>
+<text x="24" y="52" fill="#8b98a5" font-size="12" font-family="sans-serif">Jobs that returned ok but left the world wrong</text>
+<text x="24" y="100" fill="#e8edf2" font-size="14" font-family="sans-serif">budget</text>
+<rect x="160" y="80" width="480.0" height="28" rx="6" fill="#f0b429"/>
+<text x="650.0" y="100" fill="#e8edf2" font-size="14" font-family="sans-serif">24.0%</text>
+<text x="24" y="164" fill="#e8edf2" font-size="14" font-family="sans-serif">cheap</text>
+<rect x="160" y="144" width="280.0" height="28" rx="6" fill="#6ea8fe"/>
+<text x="450.0" y="164" fill="#e8edf2" font-size="14" font-family="sans-serif">14.0%</text>
+<text x="24" y="228" fill="#e8edf2" font-size="14" font-family="sans-serif">frontier</text>
+<rect x="160" y="208" width="40.0" height="28" rx="6" fill="#3dd68c"/>
+<text x="210.0" y="228" fill="#e8edf2" font-size="14" font-family="sans-serif">2.0%</text>
+</svg>

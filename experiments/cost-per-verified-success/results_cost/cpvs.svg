@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="296" viewBox="0 0 720 296">
+<rect width="100%" height="100%" fill="#0b0f14"/>
+<text x="24" y="32" fill="#e8edf2" font-size="18" font-family="sans-serif">Fully-loaded cost per verified success</text>
+<text x="24" y="52" fill="#8b98a5" font-size="12" font-family="sans-serif">Includes failed runs and human fix time</text>
+<text x="24" y="100" fill="#e8edf2" font-size="14" font-family="sans-serif">budget</text>
+<rect x="160" y="80" width="181.1" height="28" rx="6" fill="#6ea8fe"/>
+<text x="351.1" y="100" fill="#e8edf2" font-size="14" font-family="sans-serif">$0.0005</text>
+<text x="24" y="164" fill="#e8edf2" font-size="14" font-family="sans-serif">cheap</text>
+<rect x="160" y="144" width="220.6" height="28" rx="6" fill="#f0b429"/>
+<text x="390.6" y="164" fill="#e8edf2" font-size="14" font-family="sans-serif">$0.0006</text>
+<text x="24" y="228" fill="#e8edf2" font-size="14" font-family="sans-serif">frontier</text>
+<rect x="160" y="208" width="480.0" height="28" rx="6" fill="#3dd68c"/>
+<text x="650.0" y="228" fill="#e8edf2" font-size="14" font-family="sans-serif">$0.0014</text>
+</svg>

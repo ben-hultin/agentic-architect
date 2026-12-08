@@ -2,12 +2,12 @@
 # date you checked the vendor's public price list. Defaults mirror
 # https://aistudio.google.com/docs/latest-model (checked 2026-12-04); not a
 # claim about current list prices.
-runs_per_task: 5
-max_retries: 1
+runs_per_task: 3
+max_retries: 2
 temperature: 0.3
 human_hourly_rate_usd: 80
 sensitivity_rates_usd: [50, 80, 150]
-output_dir: results
+output_dir: results_cost
 
 models:
   - key: budget

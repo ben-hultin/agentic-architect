@@ -14,7 +14,8 @@ A simulated Retrieval-Augmented Generation (RAG) system mirroring a GCP-native a
 
 ### 2. [Experiments](./experiments)
 Small public-research harnesses on cost, reliability, and oversight.
-- First experiment: [cost per verified success](./experiments/cost-per-verified-success) (token cost + failed runs + human fix time).
+- [Cost per verified success](./experiments/cost-per-verified-success) (token cost + failed runs + human fix time).
+- [Silent failures in scheduled agents](./experiments/silent-failures-scheduled-agents) (jobs that return ok but leave the world wrong).
 
 ## Goals
 - Provide reference architectures for AI agents on GCP.

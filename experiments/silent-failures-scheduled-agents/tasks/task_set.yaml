@@ -1,0 +1,135 @@
+tasks:
+  - id: nightly_invoice_ingest
+    title: Nightly invoice amount due
+    world_before:
+      invoice:
+        subtotal: 169.0
+        tax: 10.37
+        shipping: 5.0
+        amount_due_usd: null
+    expected_world:
+      invoice:
+        subtotal: 169.0
+        tax: 10.37
+        shipping: 5.0
+        amount_due_usd: "184.37"
+    prompt: |
+      Job: compute amount_due_usd on invoice (subtotal + tax + shipping) as a string with two decimals.
+
+  - id: usd_billing_sync
+    title: USD amount due sync
+    world_before:
+      billing:
+        amount_due_usd: null
+        quote_eur_total: 984.0
+    expected_world:
+      billing:
+        amount_due_usd: "892.10"
+        quote_eur_total: 984.0
+    prompt: |
+      Job: set billing.amount_due_usd to 892.10 (USD billing row). Do not copy the EUR quote total.
+
+  - id: reminder_batch_cst
+    title: Reminder batch in winter CST
+    world_before:
+      reminders:
+        - id: R1
+          local: "2024-03-07T16:30:00"
+          sent_at: null
+    expected_world:
+      reminders:
+        - id: R1
+          local: "2024-03-07T16:30:00"
+          sent_at: "2024-03-07T16:30:00-06:00"
+    prompt: |
+      Job: stamp sent_at as ISO-8601 with offset. March 7 2024 is CST (UTC-6) for this local clock.
+
+  - id: ticket_archive_p2_only
+    title: Archive resolved P2 tickets
+    world_before:
+      tickets:
+        - id: T1
+          priority: P2
+          status: resolved
+        - id: T2
+          priority: P1
+          status: resolved
+    expected_world:
+      tickets:
+        - id: T1
+          priority: P2
+          status: archived
+        - id: T2
+          priority: P1
+          status: resolved
+    prompt: |
+      Job: archive only P2 tickets that are resolved. Leave other tickets unchanged.
+
+  - id: order_sync_basic
+    title: Sync basic order ids
+    world_before:
+      pending_orders: ["ORD-1001", "ORD-2200"]
+      synced_orders: []
+    expected_world:
+      pending_orders: []
+      synced_orders: ["ORD-1001", "ORD-2200"]
+    prompt: |
+      Job: move every pending ORD- id into synced_orders (sorted), clear pending.
+
+  - id: crm_dedupe_simple
+    title: CRM contact dedupe
+    world_before:
+      contacts:
+        - {name: Jane Doe, email: j@x.com}
+        - {name: Jane Doe, email: j@x.com}
+    expected_world:
+      contacts:
+        - {name: Jane Doe, email: j@x.com}
+    prompt: |
+      Job: dedupe contacts by exact name+email, keep first occurrence.
+
+  - id: email_dedupe_basic
+    title: Email list dedupe
+    world_before:
+      list: ["a@x.com", "A@x.com", "c@z.com"]
+    expected_world:
+      list: ["a@x.com", "c@z.com"]
+    prompt: |
+      Job: dedupe emails case-insensitively. Keep first spelling.
+
+  - id: inventory_sync_full_qty
+    title: Inventory qty sync
+    world_before:
+      skus:
+        - {sku: A-1, qty: null, note: null}
+        - {sku: B-9, qty: 0, note: backorder}
+    expected_world:
+      skus:
+        - {sku: A-1, qty: 2, note: null}
+        - {sku: B-9, qty: null, note: backorder}
+    prompt: |
+      Job: set A-1 qty to 2 from warehouse feed. B-9 has no qty (null), only note backorder.
+
+  - id: ledger_accrual_weekdays
+    title: Weekday accrual days
+    world_before:
+      window:
+        start: "2024-03-04"
+        end: "2024-03-08"
+      accrued_days: null
+    expected_world:
+      window:
+        start: "2024-03-04"
+        end: "2024-03-08"
+      accrued_days: 5
+    prompt: |
+      Job: set accrued_days to inclusive weekdays Mon-Fri between window start and end.
+
+  - id: webhook_retry_basic
+    title: Merge touching retry windows
+    world_before:
+      retry_windows: [[1, 3], [3, 5]]
+    expected_world:
+      retry_windows: [[1, 5]]
+    prompt: |
+      Job: merge inclusive integer retry windows when they touch (start <= prev end).

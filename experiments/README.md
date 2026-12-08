@@ -7,5 +7,5 @@ Each experiment lives in its own subfolder with a README (hypothesis, method, fo
 ## Experiments
 
 1. **[Cost per verified success](./cost-per-verified-success/)** — token cost, failed runs, and human fix time. **Built.**
-2. **Silent failures in scheduled agents** — planned.
+2. **[Silent failures in scheduled agents](./silent-failures-scheduled-agents/)** — exit-code dashboards vs world state. **Built.**
 3. **Approval fatigue** — planned.

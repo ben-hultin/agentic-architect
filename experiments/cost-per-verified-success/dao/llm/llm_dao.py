@@ -9,7 +9,7 @@ GOOGLE_API_KEY_ENV = "GOOGLE_API_KEY"
 DEFAULT_TIMEOUT_S = 60.0
 _MISSING_KEY_MSG = (
     f"{GEMINI_API_KEY_ENV} or {GOOGLE_API_KEY_ENV} is not set. "
-    "Export one in the environment; do not commit keys."
+    "Set one in .env (see .env.example) or the process environment; do not commit keys."
 )
 
 

@@ -8,6 +8,7 @@ from verify_util import golden_output, verify_output, wrong_output
 ROOT = Path(__file__).resolve().parent
 TASKS_PATH = ROOT / "tasks" / "task_set.yaml"
 HARD_TASKS_PATH = ROOT / "tasks" / "task_set_hard.yaml"
+HARD_2_TASKS_PATH = ROOT / "tasks" / "task_set_hard_2.yaml"
 
 
 def test_task_set_has_ten_unique_ids():
@@ -32,6 +33,19 @@ def test_hard_task_set_has_ten_unique_ids():
 
 def test_hard_golden_outputs_pass_and_wrong_outputs_fail():
     for task in load_tasks(HARD_TASKS_PATH):
+        assert verify_output(task, golden_output(task)) is True, task.id
+        assert verify_output(task, wrong_output(task)) is False, task.id
+
+
+def test_hard_2_task_set_has_ten_unique_ids():
+    tasks = load_tasks(HARD_2_TASKS_PATH)
+    ids = [task.id for task in tasks]
+    assert len(ids) == 10
+    assert len(set(ids)) == 10
+
+
+def test_hard_2_golden_outputs_pass_and_wrong_outputs_fail():
+    for task in load_tasks(HARD_2_TASKS_PATH):
         assert verify_output(task, golden_output(task)) is True, task.id
         assert verify_output(task, wrong_output(task)) is False, task.id
 

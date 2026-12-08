@@ -12,7 +12,7 @@ The reverse is also possible. The experiment exists to produce the number, not t
 
 ## Method
 
-1. Ten small, realistic tasks (invoice total, phone/E.164, JSON address, ticket priority, ISO date, order-id extraction, CSV→markdown, email dedupe, two tiny Python functions). Each has a deterministic verifier. A harder ten-task battery lives in `tasks/task_set_hard.yaml` (credits, DST, hidden Python cases, etc.).
+1. Default battery: ten tasks in `tasks/task_set_hard_2.yaml` (stacked invoice math, ordered incident policy, SLA due date with holidays, open-order log extraction, Gmail dot dedupe, comma-in-name address JSON, business-day counting code, Hamilton allocation, summer Eastern DST timestamp, half-open interval merge). Each has a deterministic verifier. Target per-model success around **40–85%** on live runs. Easier batteries: `tasks/task_set.yaml` (invoice total, phone/E.164, etc.) and `tasks/task_set_hard.yaml` (credits, DST, hidden Python cases) via `--tasks`.
 2. Three models from `config.yaml` (default: `budget` = gemini-3.1-flash-lite, `cheap` = gemini-3.6-flash, `frontier` = gemini-4-hydrogen).
 3. Each model runs each task **5** times (`runs_per_task`). Temperature is 0.3 so trials can still vary.
 4. A run may retry up to `max_retries` extra completions if verification fails. Tokens from every attempt are billed to that run. `retries` is the extra attempt count. Observed success rate is therefore higher than the per-attempt `mock_success_rate` used in dry-run.
@@ -41,38 +41,38 @@ From this folder:
 
 ```bash
 python3 -m pip install -r requirements.txt
-python3 runner.py --dry-run --simulate-human-time --out-dir sample_results
+python3 runner.py --dry-run --simulate-human-time --out-dir sample_results_hard_2
 python3 -m pytest
 ```
 
 `--dry-run` uses a deterministic mock. It does not call a network API and does not need keys.
 
-Hard task set (dry-run or live):
+Easy or intermediate task sets (explicit `--tasks`):
 
 ```bash
+python3 runner.py --tasks tasks/task_set.yaml --dry-run --simulate-human-time --out-dir sample_results
 python3 runner.py --tasks tasks/task_set_hard.yaml --dry-run --simulate-human-time --out-dir sample_results_hard
-python3 runner.py --tasks tasks/task_set_hard.yaml --out-dir results_hard
 ```
 
-Live run (keys in the environment only):
+Live run (copy `.env.example` → `.env` and set `GEMINI_API_KEY`; defaults to hard_2 and `results_hard_2`):
 
 ```bash
-export GEMINI_API_KEY=...
-python3 runner.py --out-dir results
+cp .env.example .env   # edit GEMINI_API_KEY
+python3 runner.py
 ```
 
-**Pilot before a full hard run:** calibrate prompts with one trial per cell, then inspect failures before spending on 150 runs:
+**Pilot before a full run:** calibrate with one trial per cell, then inspect failures before spending on 150 runs:
 
 ```bash
-python3 runner.py --config config_pilot.yaml --tasks tasks/task_set_hard.yaml --out-dir results_hard_pilot
+python3 runner.py --config config_pilot.yaml
 ```
 
-Target per-model success around **40–85%** on the pilot. If every model is near 100%, sharpen distractors in `task_set_hard.yaml` and re-pilot.
+Target per-model success around **40–85%** on the pilot. If every model is near 100%, sharpen distractors in `tasks/task_set_hard_2.yaml` and re-pilot.
 
 Re-analyze an existing log at a different labor rate:
 
 ```bash
-python3 analyze.py --log results/runs.jsonl --hourly-rate 150 --out-dir results
+python3 analyze.py --log results_hard_2/runs.jsonl --hourly-rate 150 --out-dir results_hard_2
 ```
 
 Outputs in the out dir:
@@ -89,13 +89,13 @@ Update `config.yaml` before a live run: model ids, **current** vendor prices, ru
 After a real failure, write down how long it took to make the output usable (edit, rerun, test, merge). Then:
 
 ```bash
-python3 record_fix_time.py --log results/runs.jsonl --run-id <id> --minutes 12
+python3 record_fix_time.py --log results_hard_2/runs.jsonl --run-id <id> --minutes 12
 ```
 
 Or, if you know the coordinates:
 
 ```bash
-python3 record_fix_time.py --log results/runs.jsonl --task parse_invoice_total --model cheap --trial 0 --minutes 12
+python3 record_fix_time.py --log results_hard_2/runs.jsonl --task invoice_due_after_stacked_adjustments --model cheap --trial 0 --minutes 12
 ```
 
 Then rerun `analyze.py`. Successful runs can stay at 0 minutes unless you still had to touch them.
@@ -109,13 +109,15 @@ Then rerun `analyze.py`. Successful runs can stay at 0 minutes unless you still 
 
 ## Layout
 
-- `config.yaml` — models, prices, run count, labor rate
-- `tasks/task_set.yaml` — easy ten tasks
-- `tasks/task_set_hard.yaml` — hard ten tasks
-- `config_pilot.yaml` — one trial per task/model for live calibration
+- `config.yaml` — models, prices, run count, labor rate; `output_dir` defaults to `results_hard_2`
+- `tasks/task_set_hard_2.yaml` — default ten tasks (live battery)
+- `tasks/task_set.yaml` — easy ten tasks (`--tasks`)
+- `tasks/task_set_hard.yaml` — intermediate hard ten tasks (`--tasks`)
+- `config_pilot.yaml` — one trial per task/model for live calibration (`results_hard_4_pilot`)
 - `runner.py` / `analyze.py` / `record_fix_time.py` — CLIs
 - `dao/llm/` — completion API hook
 - `services/` — Gemini (`google-genai`) + mock
 - `*_test.py` — tests next to the code they cover
+- `results/` — prior easy-set live snapshot (not overwritten by default runs)
 - `sample_results/` — checked-in dry-run snapshot for the easy set (not live data)
 - `sample_results_hard/` — checked-in dry-run snapshot for the hard set (not live data)

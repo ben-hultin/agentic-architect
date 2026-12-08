@@ -1,10 +1,10 @@
 # One trial per task/model for live calibration before a full hard-set run.
-runs_per_task: 1
-max_retries: 1
+runs_per_task: 3
+max_retries: 3
 temperature: 0.3
 human_hourly_rate_usd: 80
 sensitivity_rates_usd: [50, 80, 150]
-output_dir: results_hard_pilot
+output_dir: results_hard_5_pilot
 
 models:
   - key: budget
