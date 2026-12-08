@@ -41,10 +41,10 @@ python3 -m pytest
 
 `--dry-run` uses a deterministic mock. It does not call the network.
 
-Live run:
+Live run (copy `.env.example` → `.env` and set `GEMINI_API_KEY`; `.env` is gitignored):
 
 ```bash
-export GEMINI_API_KEY=...
+cp .env.example .env   # edit GEMINI_API_KEY
 python3 runner.py
 ```
 
