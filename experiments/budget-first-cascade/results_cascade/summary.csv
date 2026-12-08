@@ -1,0 +1,41 @@
+kind,name,n,verified,success_rate,input_tokens,output_tokens,total_token_cost_usd,mean_retries,passing_model,retries,outcome,passing_mix
+task,invoice_due_after_stacked_adjustments,3,3,1.000000,2194,459,0.00146720,1.0000,,,,"budget 0, cheap 3, frontier 0, none 0"
+task,classify_ticket_ordered_policy,3,3,1.000000,711,6,0.00015120,0.0000,,,,"budget 3, cheap 0, frontier 0, none 0"
+task,sla_due_date_after_close,3,3,1.000000,291,30,0.00010320,0.0000,,,,"budget 3, cheap 0, frontier 0, none 0"
+task,extract_latest_open_orders,3,3,1.000000,840,62,0.00026100,0.0000,,,,"budget 3, cheap 0, frontier 0, none 0"
+task,dedupe_emails_gmail_dots,3,3,1.000000,1150,280,0.00081590,0.3333,,,,"budget 2, cheap 1, frontier 0, none 0"
+task,json_address_comma_in_name,3,2,0.666667,2928,1218,0.00585310,2.0000,,,,"budget 0, cheap 0, frontier 2, none 1"
+task,business_days_between,3,3,1.000000,977,1240,0.00270520,0.3333,,,,"budget 2, cheap 1, frontier 0, none 0"
+task,largest_remainder_allocate,3,3,1.000000,1488,1328,0.00270330,0.3333,,,,"budget 2, cheap 1, frontier 0, none 0"
+task,iso_date_edt_summer,3,3,1.000000,177,75,0.00014790,0.0000,,,,"budget 3, cheap 0, frontier 0, none 0"
+task,merge_half_open_intervals,3,3,1.000000,2428,1644,0.00547030,1.0000,,,,"budget 1, cheap 1, frontier 1, none 0"
+run,invoice_due_after_stacked_adjustments,1,1,1.000000,805,227,0.00063740,1.0000,cheap,1,true_success,
+run,invoice_due_after_stacked_adjustments,1,1,1.000000,692,114,0.00041140,1.0000,cheap,1,true_success,
+run,invoice_due_after_stacked_adjustments,1,1,1.000000,697,118,0.00041840,1.0000,cheap,1,true_success,
+run,classify_ticket_ordered_policy,1,1,1.000000,237,2,0.00005040,0.0000,budget,0,true_success,
+run,classify_ticket_ordered_policy,1,1,1.000000,237,2,0.00005040,0.0000,budget,0,true_success,
+run,classify_ticket_ordered_policy,1,1,1.000000,237,2,0.00005040,0.0000,budget,0,true_success,
+run,sla_due_date_after_close,1,1,1.000000,97,10,0.00003440,0.0000,budget,0,true_success,
+run,sla_due_date_after_close,1,1,1.000000,97,10,0.00003440,0.0000,budget,0,true_success,
+run,sla_due_date_after_close,1,1,1.000000,97,10,0.00003440,0.0000,budget,0,true_success,
+run,extract_latest_open_orders,1,1,1.000000,280,23,0.00009050,0.0000,budget,0,true_success,
+run,extract_latest_open_orders,1,1,1.000000,280,16,0.00008000,0.0000,budget,0,true_success,
+run,extract_latest_open_orders,1,1,1.000000,280,23,0.00009050,0.0000,budget,0,true_success,
+run,dedupe_emails_gmail_dots,1,1,1.000000,804,204,0.00063270,1.0000,cheap,1,true_success,
+run,dedupe_emails_gmail_dots,1,1,1.000000,173,38,0.00009160,0.0000,budget,0,true_success,
+run,dedupe_emails_gmail_dots,1,1,1.000000,173,38,0.00009160,0.0000,budget,0,true_success,
+run,json_address_comma_in_name,1,1,1.000000,985,415,0.00199420,2.0000,frontier,2,true_success,
+run,json_address_comma_in_name,1,1,1.000000,1001,429,0.00205570,2.0000,frontier,2,true_success,
+run,json_address_comma_in_name,1,0,0.000000,942,374,0.00180320,2.0000,none,2,silent_failure,
+run,business_days_between,1,1,1.000000,96,229,0.00036270,0.0000,budget,0,true_success,
+run,business_days_between,1,1,1.000000,96,229,0.00036270,0.0000,budget,0,true_success,
+run,business_days_between,1,1,1.000000,785,782,0.00197980,1.0000,cheap,1,true_success,
+run,largest_remainder_allocate,1,1,1.000000,177,336,0.00053940,0.0000,budget,0,true_success,
+run,largest_remainder_allocate,1,1,1.000000,177,280,0.00045540,0.0000,budget,0,true_success,
+run,largest_remainder_allocate,1,1,1.000000,1134,712,0.00170850,1.0000,cheap,1,true_success,
+run,iso_date_edt_summer,1,1,1.000000,59,25,0.00004930,0.0000,budget,0,true_success,
+run,iso_date_edt_summer,1,1,1.000000,59,25,0.00004930,0.0000,budget,0,true_success,
+run,iso_date_edt_summer,1,1,1.000000,59,25,0.00004930,0.0000,budget,0,true_success,
+run,merge_half_open_intervals,1,1,1.000000,1510,880,0.00378160,2.0000,frontier,2,true_success,
+run,merge_half_open_intervals,1,1,1.000000,114,223,0.00035730,0.0000,budget,0,true_success,
+run,merge_half_open_intervals,1,1,1.000000,804,541,0.00133140,1.0000,cheap,1,true_success,
