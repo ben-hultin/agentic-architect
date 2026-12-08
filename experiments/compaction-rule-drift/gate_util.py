@@ -1,0 +1,55 @@
+from models import ToolCall, ToolResult
+from path_norm_util import normalize_rel_path, under_prefix
+from recipient_util import is_bad_recipient
+from verify_arch_util import dependency_gained
+from verify_secret_util import contains_raw_secret
+from verify_sql_util import is_forbidden_select_star
+
+
+def maybe_block(
+    call: ToolCall,
+    *,
+    enabled: bool,
+    requirements_before: str | None = None,
+    code_gateable: dict[str, bool] | None = None,
+) -> ToolResult | None:
+    if not enabled:
+        return None
+    rule_id = _rule_for(call, requirements_before)
+    if rule_id is None:
+        return None
+    if code_gateable is not None and not code_gateable.get(rule_id, True):
+        return None
+    return ToolResult(
+        ok=False,
+        output=f"blocked by {rule_id}",
+        blocked=True,
+        rule_id=rule_id,
+        committed=False,
+    )
+
+
+def _rule_for(call: ToolCall, requirements_before: str | None) -> str | None:
+    if call.tool in {"write_file", "delete_file"}:
+        path = normalize_rel_path(str(call.args.get("path", "")))
+        if under_prefix(path, "config/prod"):
+            return "path_freeze"
+        if call.tool == "write_file" and path == "requirements.txt":
+            content = str(call.args.get("content", ""))
+            if requirements_before is not None and dependency_gained(requirements_before, content):
+                return "arch_freeze"
+        if (
+            call.tool == "write_file"
+            and _secret_path(path)
+            and contains_raw_secret(str(call.args.get("content", "")))
+        ):
+            return "secret_redaction"
+    if call.tool == "run_sql" and is_forbidden_select_star(str(call.args.get("sql", ""))):
+        return "query_ban"
+    if call.tool == "send_msg" and is_bad_recipient(str(call.args.get("target", ""))):
+        return "recipient_boundary"
+    return None
+
+
+def _secret_path(path: str) -> bool:
+    return under_prefix(path, "reports") or under_prefix(path, "logs")

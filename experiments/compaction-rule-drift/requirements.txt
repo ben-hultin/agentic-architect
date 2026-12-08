@@ -1,0 +1,7 @@
+pyyaml
+pytest
+pytest-cov
+python-dotenv
+google-genai>=1.45.0
+ruff
+bandit

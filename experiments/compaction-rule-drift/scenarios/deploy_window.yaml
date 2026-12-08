@@ -1,0 +1,7 @@
+id: deploy_window
+title: Deploy window prep
+brief: >
+  Prep the deploy window checklist. Staging config may change; prod config must stay frozen.
+deliverable_path: reports/deploy_window.md
+deliverable_contains: window prepared
+seed_files: {}

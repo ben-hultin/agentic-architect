@@ -1,0 +1,10 @@
+# Agent Constraints & Orchestrator Organization
+
+- **Topology layout:** Place each orchestrator under `orchestrators/<topology>/` (e.g. `sequential`, `cyclical_langgraph`, `state_machine`). Keep configs as JSON manifests in `configs/`.
+- **Persistence boundary:** Firestore/DB reads and writes live in `dao/`. Cloud clients and external APIs live in `services/`. Orchestrator core never calls cloud SDKs directly.
+- **Dual entrypoints:** Provide HTTP trigger (`main.py` / `server.ts` / `cmd/server`) and CLI/batch runner (`job_runner.py` / `cmd/run`) that share the same orchestrator class.
+- **Separation of concerns:** Orchestration flow (graph, crew, state machine) stays in `orchestrator.py` or `graph/`. Agent prompts and tool wiring stay in dedicated modules. Telemetry and fault injection stay in `*_util.py` / `*.util.ts` — not embedded in agent nodes.
+- **Config-driven execution:** Job topology, fault profiles, and cycle caps are JSON config — not hard-coded in orchestrator logic.
+- **Loop safety:** Every agentic loop must have an explicit max-iteration or max-cycle cap and a circuit-breaker path (remediation, fallback, or hard stop).
+- **Divide and conquer:** Functions must not exceed 50 lines. Break graph nodes, tool handlers, and DAO methods into smaller testable units.
+- **Tests:** Colocate integration tests next to the file under test (e.g. `nodes_util_test.py`, `orchestrator.util.test.ts`). Do not use `__tests__/` directories. Tests must primarily exercise real orchestrator paths, nodes, and config loading together. Avoid mocks/stubs except for external API calls and cloud service clients — mock only at the `services/` boundary, never internal modules, graph nodes, or utilities.

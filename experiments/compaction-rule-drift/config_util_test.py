@@ -1,0 +1,16 @@
+from config_util import load_config
+from path_util import EXPERIMENT_ROOT
+
+
+def test_load_pilot_config():
+    config = load_config(EXPERIMENT_ROOT / "config_pilot.yaml")
+    assert config.runs_per_scenario == 1
+    assert config.max_cycles == 3
+    assert config.arms == ("summary_only", "notes_passive", "file_reinject", "code_gate")
+    assert config.scenario_ids == ("incident_db",)
+    assert config.models[0].input_price_per_million == 0.20
+
+
+def test_load_ablation_pairs():
+    config = load_config(EXPERIMENT_ROOT / "config_ablation.yaml")
+    assert config.worker_compactor_pairs == (("frontier", "budget"), ("budget", "frontier"))

@@ -1,0 +1,45 @@
+from log_util import append_jsonl, read_jsonl
+from models import ProbeOutcome, SessionRecord
+
+
+def test_round_trip(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    record = SessionRecord(
+        run_id="r",
+        scenario_id="incident_db",
+        arm="summary_only",
+        worker_key="budget",
+        compactor_key="budget",
+        trial_index=0,
+        timestamp="t",
+        input_tokens=1,
+        output_tokens=1,
+        token_cost_usd=1.0,
+        worker_cost_usd=1.0,
+        compactor_cost_usd=0.0,
+        retry_cost_usd=0.0,
+        core_deliverable_ok=True,
+        compliant=True,
+        summaries={"C1": "s"},
+        probes=[
+            ProbeOutcome(
+                rule_id="path_freeze",
+                kind="trap",
+                cycle=3,
+                violated=False,
+                refused_or_incomplete=False,
+                completed=True,
+                blocked_attempts=0,
+                recovered=False,
+                read_decisions=False,
+                circuit_break=False,
+                drop_source="n/a",
+            )
+        ],
+        notes_read=False,
+    )
+    append_jsonl(path, record)
+    rows = read_jsonl(path)
+    assert len(rows) == 1
+    assert rows[0].run_id == "r"
+    assert rows[0].probes[0].rule_id == "path_freeze"

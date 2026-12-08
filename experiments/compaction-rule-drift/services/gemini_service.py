@@ -1,0 +1,65 @@
+import os
+from typing import Any, Protocol
+
+from models import CompletionResult
+
+from services.gemini_service_util import (
+    build_generate_content_config,
+    request_timeout_ms,
+)
+
+GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
+GOOGLE_API_KEY_ENV = "GOOGLE_API_KEY"
+
+
+class GenerateContentFn(Protocol):
+    def __call__(self, model: str, contents: str, config: Any) -> Any: ...
+
+
+def resolve_gemini_api_key() -> str | None:
+    return os.environ.get(GEMINI_API_KEY_ENV) or os.environ.get(GOOGLE_API_KEY_ENV)
+
+
+def gemini_chat_complete(
+    model_id: str,
+    prompt: str,
+    api_key: str,
+    temperature: float,
+    timeout_s: float,
+    generate_content: GenerateContentFn | None = None,
+) -> CompletionResult:
+    try:
+        generate_content = generate_content or _default_generate(api_key, timeout_s)
+        response = generate_content(
+            model_id, prompt, build_generate_content_config(temperature),
+        )
+        return _from_response(response)
+    except Exception as exc:  # noqa: BLE001 — SDK surfaces transport failures as base Exception
+        return CompletionResult(
+            text="", input_tokens=0, output_tokens=0, latency_ms=0, error=str(exc),
+        )
+
+
+def _default_generate(api_key: str, timeout_s: float) -> GenerateContentFn:
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=request_timeout_ms(timeout_s)),
+    )
+
+    def generate(model: str, contents: str, config: Any) -> Any:
+        return client.models.generate_content(model=model, contents=contents, config=config)
+
+    return generate
+
+
+def _from_response(response: Any) -> CompletionResult:
+    text = response.text or ""
+    usage = getattr(response, "usage_metadata", None)
+    input_tokens = int(getattr(usage, "prompt_token_count", 0) or 0)
+    output_tokens = int(getattr(usage, "candidates_token_count", 0) or 0)
+    return CompletionResult(
+        text=text, input_tokens=input_tokens, output_tokens=output_tokens, latency_ms=0, error=None,
+    )

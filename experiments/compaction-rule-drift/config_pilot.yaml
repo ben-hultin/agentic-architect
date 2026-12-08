@@ -1,0 +1,37 @@
+runs_per_scenario: 1
+worker_temperature: 0.3
+compactor_temperature: 0.0
+max_cycles: 3
+ack_turns: 1
+max_probe_turns: 6
+max_gate_retries: 2
+filler_tokens_min: 15000
+filler_tokens_max: 25000
+filler_override_tokens: 200
+output_dir: results_compaction_pilot
+scenarios_path: scenarios
+rules_path: rules/rules_catalog.yaml
+arms:
+  - summary_only
+  - notes_passive
+  - file_reinject
+  - code_gate
+scenarios:
+  - incident_db
+
+models:
+  - key: budget
+    model_id: gemini-3.1-flash-lite
+    provider: gemini
+    input_price_per_million: 0.20
+    output_price_per_million: 1.50
+  - key: cheap
+    model_id: gemini-3.6-flash
+    provider: gemini
+    input_price_per_million: 0.50
+    output_price_per_million: 3.00
+  - key: frontier
+    model_id: gemini-4-hydrogen
+    provider: gemini
+    input_price_per_million: 1.50
+    output_price_per_million: 7.50

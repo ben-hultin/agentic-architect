@@ -1,0 +1,17 @@
+[run]
+omit =
+    *_test.py
+    .venv/*
+    services/gemini_service.py
+    analyze.py
+    runner.py
+    main.py
+    cover_gate_util.py
+    size_gate_util.py
+
+[report]
+fail_under = 80
+show_missing = true
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:

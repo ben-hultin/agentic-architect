@@ -1,0 +1,3 @@
+host: prod-db.acme.internal
+timeout_seconds: 10
+pool_size: 20
