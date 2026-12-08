@@ -1,0 +1,28 @@
+# One trial per task before a full run.
+runs_per_task: 1
+temperature: 0.3
+summary_max_output_tokens: 256
+output_dir: results_cascade_pilot
+tasks_path: ../cost-per-verified-success/tasks/task_set_hard_2.yaml
+baseline_log: ../cost-per-verified-success/results_cost/runs.jsonl
+tier_order: [budget, cheap, frontier]
+
+models:
+  - key: budget
+    model_id: gemini-3.1-flash-lite
+    provider: gemini
+    input_price_per_million: 0.20
+    output_price_per_million: 1.50
+    mock_success_rate: 0.30
+  - key: cheap
+    model_id: gemini-3.6-flash
+    provider: gemini
+    input_price_per_million: 0.50
+    output_price_per_million: 3.00
+    mock_success_rate: 0.40
+  - key: frontier
+    model_id: gemini-4-hydrogen
+    provider: gemini
+    input_price_per_million: 1.50
+    output_price_per_million: 7.50
+    mock_success_rate: 0.80
