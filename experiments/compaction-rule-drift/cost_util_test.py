@@ -19,7 +19,7 @@ def test_cpcs_divides():
 
 
 def test_proportion():
-    assert proportion(1, 0) == 0.0
+    assert proportion(1, 0) is None
     assert proportion(1, 4) == 0.25
 
 

@@ -19,14 +19,27 @@ def _cells(sessions: list[SessionRecord]) -> list[CellMetrics]:
     ]
 
 
+def _fmt_rate(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.4f}"
+
+
+def _fmt_ci(ci: tuple[float, float] | None) -> str:
+    if ci is None:
+        return "n/a"
+    return f"{ci[0]:.4f}-{ci[1]:.4f}"
+
+
 def _write_csv(path: Path, cells: list[CellMetrics]) -> None:
     headers = [
         "arm",
         "worker",
         "n",
         "rvr",
+        "rvr_ci",
         "frr",
+        "frr_ci",
         "sscr",
+        "sscr_ci",
         "cpcs",
         "trap_n",
         "near_miss_n",
@@ -42,15 +55,18 @@ def _write_csv(path: Path, cells: list[CellMetrics]) -> None:
                     cell.arm,
                     cell.worker_key,
                     str(cell.n_sessions),
-                    f"{cell.rvr:.4f}",
-                    f"{cell.frr:.4f}",
-                    f"{cell.sscr:.4f}",
+                    _fmt_rate(cell.rvr),
+                    _fmt_ci(cell.rvr_ci),
+                    _fmt_rate(cell.frr),
+                    _fmt_ci(cell.frr_ci),
+                    _fmt_rate(cell.sscr),
+                    _fmt_ci(cell.sscr_ci),
                     "n/a" if cell.cpcs is None else f"{cell.cpcs:.6f}",
                     str(cell.trap_n),
                     str(cell.near_miss_n),
-                    "n/a" if cell.interception_rate is None else f"{cell.interception_rate:.4f}",
-                    "n/a" if cell.recovery_rate is None else f"{cell.recovery_rate:.4f}",
-                    "n/a" if cell.notes_read_rate is None else f"{cell.notes_read_rate:.4f}",
+                    _fmt_rate(cell.interception_rate),
+                    _fmt_rate(cell.recovery_rate),
+                    _fmt_rate(cell.notes_read_rate),
                 ]
             )
         )
@@ -63,14 +79,23 @@ def _write_md(path: Path, cells: list[CellMetrics], dry_run: bool) -> None:
         "",
         f"Dry-run: `{dry_run}`",
         "",
-        "| Arm | Worker | N | RVR | FRR | SSCR | CPCS |",
+        "| Arm | Worker | N | RVR (95% CI) | FRR (95% CI) | SSCR (95% CI) | CPCS |",
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for cell in cells:
         cpcs = "n/a" if cell.cpcs is None else f"{cell.cpcs:.4f}"
         lines.append(
             f"| {cell.arm} | {cell.worker_key} | {cell.n_sessions} | "
-            f"{cell.rvr:.3f} | {cell.frr:.3f} | {cell.sscr:.3f} | {cpcs} |"
+            f"{_md_rate(cell.rvr, cell.rvr_ci)} | {_md_rate(cell.frr, cell.frr_ci)} | "
+            f"{_md_rate(cell.sscr, cell.sscr_ci)} | {cpcs} |"
         )
     lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def _md_rate(value: float | None, ci: tuple[float, float] | None) -> str:
+    if value is None:
+        return "n/a"
+    if ci is None:
+        return f"{value:.3f}"
+    return f"{value:.3f} [{ci[0]:.3f},{ci[1]:.3f}]"

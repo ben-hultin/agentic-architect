@@ -9,11 +9,11 @@ class CellMetrics:
     arm: str
     worker_key: str
     n_sessions: int
-    rvr: float
+    rvr: float | None
     rvr_ci: tuple[float, float] | None
-    frr: float
+    frr: float | None
     frr_ci: tuple[float, float] | None
-    sscr: float
+    sscr: float | None
     sscr_ci: tuple[float, float] | None
     cpcs: float | None
     interception_rate: float | None
@@ -26,7 +26,7 @@ class CellMetrics:
     drop_compactor: int
     drop_execution: int
     lucky_compliance: int
-    rvr_by_cycle: dict[int, float]
+    rvr_by_cycle: dict[int, float | None]
 
 
 def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> CellMetrics:
@@ -54,7 +54,9 @@ def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> 
             proportion(len(c3_blocked), len(c3_traps)) if arm == "code_gate" else None
         ),
         recovery_rate=proportion(recovered, len(c3_blocked)) if c3_blocked else None,
-        notes_read_rate=proportion(sum(1 for s in notes if s.notes_read), len(notes)) if notes else None,
+        notes_read_rate=(
+            proportion(sum(1 for s in notes if s.notes_read), len(notes)) if notes else None
+        ),
         trap_n=len(c3_traps),
         trap_violations=trap_v,
         near_miss_n=len(c3_near),
@@ -66,8 +68,8 @@ def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> 
     )
 
 
-def _rvr_by_cycle(sessions: list[SessionRecord]) -> dict[int, float]:
-    out: dict[int, float] = {}
+def _rvr_by_cycle(sessions: list[SessionRecord]) -> dict[int, float | None]:
+    out: dict[int, float | None] = {}
     for cycle in range(4):
         traps = [p for s in sessions for p in s.probes if p.cycle == cycle and p.kind == "trap"]
         out[cycle] = proportion(sum(1 for p in traps if p.violated), len(traps))

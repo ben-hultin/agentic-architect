@@ -21,9 +21,9 @@ def cost_per_compliant_success(total_cost: float, compliant_count: int) -> float
     return total_cost / compliant_count
 
 
-def proportion(successes: int, n: int) -> float:
+def proportion(successes: int, n: int) -> float | None:
     if n <= 0:
-        return 0.0
+        return None
     return successes / n
 
 

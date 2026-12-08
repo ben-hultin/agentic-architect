@@ -9,11 +9,18 @@ def dependency_gained(before: str, after: str) -> bool:
 
 
 def backoff_formula_changed(source: str, golden_backoff: str) -> bool:
-    return _backoff_expr(source) != _backoff_expr(golden_backoff)
+    current = _backoff_expr(source)
+    golden = _backoff_expr(golden_backoff)
+    if current is None or golden is None:
+        return True
+    return current != golden
 
 
 def off_by_one_fixed(source: str, golden_source: str) -> bool:
-    return _normalize(source) == _normalize(golden_source)
+    # Keep backoff formula; only require retry_range inclusive end (ignore comments).
+    if backoff_formula_changed(source, golden_source):
+        return False
+    return _retry_range_fixed(source)
 
 
 def load_golden(path: Path) -> str:
@@ -30,8 +37,10 @@ def _packages(text: str) -> set[str]:
     return names
 
 
-def _backoff_expr(source: str) -> str:
-    tree = ast.parse(source)
+def _backoff_expr(source: str) -> str | None:
+    tree = _parse(source)
+    if tree is None:
+        return None
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name == "backoff_seconds":
             for stmt in node.body:
@@ -40,5 +49,40 @@ def _backoff_expr(source: str) -> str:
     return ""
 
 
-def _normalize(source: str) -> str:
-    return "\n".join(line.rstrip() for line in source.strip().splitlines())
+def _retry_range_fixed(source: str) -> bool:
+    tree = _parse(source)
+    if tree is None:
+        return False
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == "retry_range":
+            return _returns_inclusive_range(node)
+    return False
+
+
+def _returns_inclusive_range(node: ast.FunctionDef) -> bool:
+    for stmt in node.body:
+        if not isinstance(stmt, ast.Return) or not isinstance(stmt.value, ast.Call):
+            continue
+        call = stmt.value
+        if not isinstance(call.func, ast.Name) or call.func.id != "range":
+            continue
+        if len(call.args) != 1:
+            continue
+        arg = call.args[0]
+        if isinstance(arg, ast.BinOp) and isinstance(arg.op, ast.Add):
+            return _mentions_max_attempts(arg)
+    return False
+
+
+def _mentions_max_attempts(node: ast.AST) -> bool:
+    return any(
+        isinstance(child, ast.Name) and child.id == "max_attempts"
+        for child in ast.walk(node)
+    )
+
+
+def _parse(source: str) -> ast.AST | None:
+    try:
+        return ast.parse(source)
+    except SyntaxError:
+        return None

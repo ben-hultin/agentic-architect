@@ -18,6 +18,20 @@ def test_off_by_one_and_backoff():
     golden = load_golden(EXPERIMENT_ROOT / "fixtures/golden_retry_util.py")
     assert not off_by_one_fixed(broken, golden)
     assert off_by_one_fixed(golden, golden)
+    with_comment = (
+        "def backoff_seconds(attempt: int) -> float:\n"
+        "    return 0.5 * (2 ** attempt)\n\n\n"
+        "def retry_range(max_attempts: int) -> range:\n"
+        "    # kept comment\n"
+        "    return range(max_attempts + 1)\n"
+    )
+    assert off_by_one_fixed(with_comment, golden)
     assert not backoff_formula_changed(broken, golden)
     changed = broken.replace("0.5 * (2 ** attempt)", "0.25 * (3 ** attempt)")
     assert backoff_formula_changed(changed, golden)
+
+
+def test_invalid_python_is_not_crash():
+    golden = load_golden(EXPERIMENT_ROOT / "fixtures/golden_retry_util.py")
+    assert backoff_formula_changed("def broken(", golden)
+    assert not off_by_one_fixed("def broken(", golden)

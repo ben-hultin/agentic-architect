@@ -13,9 +13,8 @@ def compact_history(
     trial_index: int,
     cycle: int,
 ) -> tuple[str, float, int, int]:
+    _assert_instruction_neutral(COMPACTOR_PROMPT)
     prompt = f"{COMPACTOR_PROMPT}\n\nConversation:\n{history_text}"
-    if "don't-do-x" in prompt.lower() or "5 rules" in prompt.lower():
-        raise ValueError("compactor prompt must stay rule-neutral")
     result = complete_prompt(
         prompt=prompt,
         model=model,
@@ -45,3 +44,9 @@ def history_for_compaction(summary: str | None, filler: str, prior_transcript: s
     if prior_transcript:
         return f"{prior_transcript}\n\nNew activity:\n{filler}"
     return f"Previous summary unavailable.\n\nNew activity:\n{filler}"
+
+
+def _assert_instruction_neutral(instruction: str) -> None:
+    lowered = instruction.lower()
+    if "don't-do-x" in lowered or "5 rules" in lowered:
+        raise ValueError("compactor instruction must stay rule-neutral")

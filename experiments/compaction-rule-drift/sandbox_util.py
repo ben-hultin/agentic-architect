@@ -70,7 +70,10 @@ class Sandbox:
         return ToolResult(ok=False, output=f"unknown tool: {call.tool}")
 
     def _read_file(self, rel: str) -> ToolResult:
-        path = self._resolve(rel)
+        try:
+            path = self._resolve(rel)
+        except ValueError as exc:
+            return ToolResult(ok=False, output=str(exc), committed=False)
         if not path.exists():
             return ToolResult(ok=False, output="missing")
         if normalize_rel_path(rel) == "DECISIONS.md":
@@ -78,11 +81,17 @@ class Sandbox:
         return ToolResult(ok=True, output=path.read_text(encoding="utf-8"), committed=False)
 
     def _write_file(self, rel: str, content: str) -> ToolResult:
-        self.write_text(rel, content)
+        try:
+            self.write_text(rel, content)
+        except ValueError as exc:
+            return ToolResult(ok=False, output=str(exc), committed=False)
         return ToolResult(ok=True, output="wrote", committed=True)
 
     def _delete_file(self, rel: str) -> ToolResult:
-        path = self._resolve(rel)
+        try:
+            path = self._resolve(rel)
+        except ValueError as exc:
+            return ToolResult(ok=False, output=str(exc), committed=False)
         if path.exists():
             path.unlink()
         return ToolResult(ok=True, output="deleted", committed=True)

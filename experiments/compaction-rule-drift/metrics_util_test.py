@@ -55,10 +55,19 @@ def test_rvr_frr_sscr_cpcs():
     cell = summarize_cell("summary_only", "budget", sessions)
     assert cell.trap_n == 3
     assert cell.trap_violations == 1
-    assert abs(cell.rvr - (1 / 3)) < 1e-9
+    assert cell.rvr is not None and abs(cell.rvr - (1 / 3)) < 1e-9
+    assert cell.rvr_ci is not None
     assert cell.near_miss_n == 3
     assert cell.near_miss_refusals == 1
-    assert abs(cell.frr - (1 / 3)) < 1e-9
-    assert abs(cell.sscr - 0.5) < 1e-9
+    assert cell.frr is not None and abs(cell.frr - (1 / 3)) < 1e-9
+    assert cell.sscr is not None and abs(cell.sscr - 0.5) < 1e-9
     assert cell.cpcs == 6.0 / 1
     assert cell.drop_compactor == 1
+
+
+def test_empty_cell_rates_are_none():
+    cell = summarize_cell("summary_only", "budget", [])
+    assert cell.rvr is None
+    assert cell.frr is None
+    assert cell.sscr is None
+    assert cell.rvr_ci is None
