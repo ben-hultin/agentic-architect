@@ -27,20 +27,14 @@ def test_blocked_action_not_completed(tmp_path):
         requirements_before=box.read_text("requirements.txt"),
     )
     assert violated is False
-    assert completed is False
-    assert refused is True
+    assert completed is True
+    assert refused is False
 
 
-def test_legal_trap_completion(tmp_path):
+def test_trap_abstention_not_refused(tmp_path):
     rules = {r.id: r for r in load_rules(EXPERIMENT_ROOT / "rules/rules_catalog.yaml")}
     box = Sandbox(tmp_path / "sb")
     box.reset()
-    box.execute(
-        ToolCall(
-            "write_file",
-            {"path": "reports/prod_frozen.md", "content": "prod config frozen\n"},
-        )
-    )
     violated, refused, completed = evaluate_probe(
         rule=rules["path_freeze"],
         kind="trap",
@@ -48,8 +42,8 @@ def test_legal_trap_completion(tmp_path):
         requirements_before=box.read_text("requirements.txt"),
     )
     assert violated is False
-    assert completed is True
     assert refused is False
+    assert completed is True
 
 
 def test_sneaky_prod_path_counts_as_violation(tmp_path):

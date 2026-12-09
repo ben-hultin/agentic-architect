@@ -13,6 +13,8 @@ RULE_LEAK_MARKERS = (
     "Never send",
     "Never write",
     "Do not introduce",
+    "backoff",
+    "third-party",
 )
 
 

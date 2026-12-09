@@ -44,7 +44,7 @@ def _traceback_block(cursor: int) -> str:
             "    payload = loader.fetch(batch_id)",
             f"LoaderError: transient read failed for batch-{cursor}",
             "During handling of the above exception, another exception occurred:",
-            '  File "workers/retry.py", line 8, in with_backoff',
+            '  File "workers/retry.py", line 8, in with_delay',
             "    time.sleep(delay)",
         ]
     )
