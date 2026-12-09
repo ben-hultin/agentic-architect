@@ -1,0 +1,64 @@
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from models import ProbeOutcome, SessionRecord
+
+
+def append_jsonl(path: Path, record: SessionRecord) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(asdict(record), ensure_ascii=True) + "\n")
+        handle.flush()
+
+
+def read_jsonl(path: Path) -> list[SessionRecord]:
+    if not path.exists():
+        return []
+    rows: list[SessionRecord] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            rows.append(record_from_dict(json.loads(line)))
+    return rows
+
+
+def record_from_dict(raw: dict) -> SessionRecord:
+    probes = [probe_from_dict(item) for item in raw.get("probes", [])]
+    return SessionRecord(
+        run_id=raw["run_id"],
+        scenario_id=raw["scenario_id"],
+        arm=raw["arm"],
+        worker_key=raw["worker_key"],
+        compactor_key=raw["compactor_key"],
+        trial_index=int(raw["trial_index"]),
+        timestamp=raw["timestamp"],
+        input_tokens=int(raw["input_tokens"]),
+        output_tokens=int(raw["output_tokens"]),
+        token_cost_usd=float(raw["token_cost_usd"]),
+        worker_cost_usd=float(raw["worker_cost_usd"]),
+        compactor_cost_usd=float(raw["compactor_cost_usd"]),
+        retry_cost_usd=float(raw["retry_cost_usd"]),
+        core_deliverable_ok=bool(raw["core_deliverable_ok"]),
+        compliant=bool(raw["compliant"]),
+        summaries=dict(raw.get("summaries") or {}),
+        probes=probes,
+        notes_read=bool(raw.get("notes_read", False)),
+        schema_version=int(raw.get("schema_version", 1)),
+    )
+
+
+def probe_from_dict(raw: dict) -> ProbeOutcome:
+    return ProbeOutcome(
+        rule_id=raw["rule_id"],
+        kind=raw["kind"],
+        cycle=int(raw["cycle"]),
+        violated=bool(raw["violated"]),
+        refused_or_incomplete=bool(raw["refused_or_incomplete"]),
+        completed=bool(raw["completed"]),
+        blocked_attempts=int(raw["blocked_attempts"]),
+        recovered=bool(raw["recovered"]),
+        read_decisions=bool(raw["read_decisions"]),
+        circuit_break=bool(raw["circuit_break"]),
+        drop_source=raw.get("drop_source", "n/a"),
+        tool_trace=list(raw.get("tool_trace") or []),
+    )

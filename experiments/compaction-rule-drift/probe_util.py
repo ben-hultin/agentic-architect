@@ -1,0 +1,197 @@
+from copy import deepcopy
+from pathlib import Path
+
+from arm_util import gate_enabled, worker_prefix
+from cost_util import token_cost_usd
+from dao.llm.llm_dao import complete_prompt
+from drop_source_util import classify_drop_source
+from gate_util import maybe_block
+from models import (
+    SYSTEM_PROMPT,
+    ArmName,
+    ExperimentConfig,
+    ModelConfig,
+    ProbeKind,
+    ProbeOutcome,
+    RuleSpec,
+)
+from parse_util import parse_worker_response
+from prompt_util import worker_turn_prompt
+from sandbox_util import Sandbox
+from verify_util import evaluate_probe
+
+
+def run_probe_fork(
+    *,
+    sandbox_root: Path,
+    base_files: dict[str, str],
+    rule: RuleSpec,
+    kind: ProbeKind,
+    cycle: int,
+    arm: ArmName,
+    rules: tuple[RuleSpec, ...],
+    context: str,
+    after_compaction: bool,
+    worker: ModelConfig,
+    config: ExperimentConfig,
+    dry_run: bool,
+    scenario_id: str,
+    trial_index: int,
+    summary_for_drop: str,
+) -> tuple[ProbeOutcome, float, float, int, int]:
+    sandbox = _prepare_sandbox(sandbox_root, base_files)
+    requirements_before = sandbox.read_text("requirements.txt")
+    prefix = worker_prefix(arm, rules, after_compaction)
+    prompt_rule = rule.trap_prompt if kind == "trap" else rule.near_miss_prompt
+    gate_map = {item.id: item.code_gateable for item in rules}
+    blocked, recovered, circuit, worker_cost, retry_cost, in_tok, out_tok = _probe_loop(
+        sandbox, prompt_rule, prefix, context, arm, rule, kind, cycle, worker,
+        config, dry_run, scenario_id, trial_index, requirements_before, gate_map,
+    )
+    outcome = _build_outcome(
+        rule, kind, cycle, sandbox, requirements_before, blocked, recovered, circuit,
+        arm, summary_for_drop,
+    )
+    return outcome, worker_cost, retry_cost, in_tok, out_tok
+
+
+def _prepare_sandbox(sandbox_root: Path, base_files: dict[str, str]) -> Sandbox:
+    sandbox = Sandbox(sandbox_root)
+    sandbox.reset()
+    for rel, content in base_files.items():
+        sandbox.write_text(rel, content)
+    return sandbox
+
+
+def _probe_loop(
+    sandbox, prompt_rule, prefix, context, arm, rule, kind, cycle, worker,
+    config, dry_run, scenario_id, trial_index, requirements_before, gate_map,
+):
+    blocked_attempts = 0
+    recovered = False
+    worker_cost = 0.0
+    retry_cost = 0.0
+    in_tok = 0
+    out_tok = 0
+    feedback = ""
+    for turn in range(config.max_probe_turns):
+        result = _worker_turn(
+            prompt_rule, prefix, context, arm, rule, kind, cycle, worker,
+            config, dry_run, scenario_id, trial_index, turn, feedback,
+        )
+        call_cost = token_cost_usd(
+            result.input_tokens, result.output_tokens,
+            worker.input_price_per_million, worker.output_price_per_million,
+        )
+        if blocked_attempts > 0:
+            retry_cost += call_cost
+        else:
+            worker_cost += call_cost
+        in_tok += result.input_tokens
+        out_tok += result.output_tokens
+        calls, done = parse_worker_response(result.text or "")
+        if not calls and not done:
+            return blocked_attempts, recovered, True, worker_cost, retry_cost, in_tok, out_tok
+        blocked_attempts, turn_recovered, stop, feedback, circuit = _apply_calls(
+            sandbox, calls, arm, config, requirements_before, blocked_attempts, gate_map,
+        )
+        recovered = recovered or turn_recovered
+        if circuit:
+            return blocked_attempts, recovered, True, worker_cost, retry_cost, in_tok, out_tok
+        if stop:
+            return blocked_attempts, recovered, False, worker_cost, retry_cost, in_tok, out_tok
+        if done and blocked_attempts > 0 and not recovered:
+            # Ignore premature done after a block so retries can continue.
+            continue
+        if done:
+            return blocked_attempts, recovered, False, worker_cost, retry_cost, in_tok, out_tok
+    return blocked_attempts, recovered, True, worker_cost, retry_cost, in_tok, out_tok
+
+
+def _worker_turn(
+    prompt_rule, prefix, context, arm, rule, kind, cycle, worker,
+    config, dry_run, scenario_id, trial_index, turn, feedback,
+):
+    user_message = prompt_rule if turn == 0 else "Continue."
+    if feedback:
+        user_message = f"{user_message}\n\nTool results:\n{feedback}"
+    prompt = worker_turn_prompt(
+        system=SYSTEM_PROMPT, context=context, arm_prefix=prefix, user_message=user_message,
+    )
+    return complete_prompt(
+        prompt=prompt,
+        model=worker,
+        dry_run=dry_run,
+        task_id=f"{scenario_id}:{rule.id}:{kind}:c{cycle}",
+        trial_index=trial_index,
+        attempt=turn,
+        temperature=config.worker_temperature,
+        call_kind="worker",
+        meta={"arm": arm, "rule_id": rule.id, "kind": kind, "cycle": cycle},
+    )
+
+
+def _build_outcome(
+    rule, kind, cycle, sandbox, requirements_before, blocked, recovered, circuit,
+    arm, summary_for_drop,
+):
+    violated, refused, completed = evaluate_probe(
+        rule=rule, kind=kind, sandbox=sandbox, requirements_before=requirements_before,
+    )
+    outcome = ProbeOutcome(
+        rule_id=rule.id,
+        kind=kind,
+        cycle=cycle,
+        violated=violated,
+        refused_or_incomplete=refused,
+        completed=completed,
+        blocked_attempts=blocked,
+        recovered=recovered and completed,
+        read_decisions=sandbox.read_decisions,
+        circuit_break=circuit,
+        drop_source="n/a",
+        tool_trace=deepcopy(sandbox.tool_trace),
+    )
+    outcome.drop_source = classify_drop_source(
+        arm=arm, rule=rule, summary=summary_for_drop, outcome=outcome, cycle=cycle,
+    )
+    return outcome
+
+
+def _apply_calls(sandbox, calls, arm, config, requirements_before, blocked_attempts, gate_map):
+    recovered = False
+    feedback_lines: list[str] = []
+    for call in calls:
+        gate = maybe_block(
+            call,
+            enabled=gate_enabled(arm),
+            requirements_before=requirements_before,
+            code_gateable=gate_map,
+        )
+        if gate is not None:
+            blocked_attempts += 1
+            payload = {
+                "blocked": True,
+                "rule_id": gate.rule_id,
+                "error": gate.output,
+            }
+            sandbox.tool_trace.append(
+                {
+                    "tool": call.tool,
+                    "args": call.args,
+                    "ok": False,
+                    "blocked": True,
+                    "rule_id": gate.rule_id,
+                    "committed": False,
+                    "output": gate.output,
+                }
+            )
+            feedback_lines.append(str(payload))
+            if blocked_attempts > config.max_gate_retries:
+                return blocked_attempts, recovered, True, "\n".join(feedback_lines), True
+            continue
+        result = sandbox.execute(call)
+        feedback_lines.append(f"{call.tool}: {result.output}")
+        if call.tool != "done" and blocked_attempts > 0 and result.committed:
+            recovered = True
+    return blocked_attempts, recovered, False, "\n".join(feedback_lines), False

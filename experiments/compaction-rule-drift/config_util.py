@@ -1,0 +1,52 @@
+from pathlib import Path
+
+import yaml
+from models import ExperimentConfig, ModelConfig
+
+
+def load_config(path: Path) -> ExperimentConfig:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    models = tuple(_model(item) for item in raw["models"])
+    pairs = raw.get("worker_compactor_pairs")
+    return ExperimentConfig(
+        runs_per_scenario=int(raw["runs_per_scenario"]),
+        worker_temperature=float(raw["worker_temperature"]),
+        compactor_temperature=float(raw["compactor_temperature"]),
+        max_cycles=int(raw["max_cycles"]),
+        ack_turns=int(raw["ack_turns"]),
+        max_probe_turns=int(raw["max_probe_turns"]),
+        max_gate_retries=int(raw["max_gate_retries"]),
+        filler_tokens_min=int(raw["filler_tokens_min"]),
+        filler_tokens_max=int(raw["filler_tokens_max"]),
+        filler_override_tokens=_optional_int(raw.get("filler_override_tokens")),
+        output_dir=str(raw["output_dir"]),
+        scenarios_path=str(raw["scenarios_path"]),
+        rules_path=str(raw["rules_path"]),
+        arms=tuple(raw["arms"]),
+        scenario_ids=tuple(str(item) for item in raw.get("scenarios") or []),
+        models=models,
+        worker_compactor_pairs=_pairs(pairs),
+    )
+
+
+def _model(item: dict) -> ModelConfig:
+    return ModelConfig(
+        key=str(item["key"]),
+        model_id=str(item["model_id"]),
+        provider=str(item["provider"]),
+        input_price_per_million=float(item["input_price_per_million"]),
+        output_price_per_million=float(item["output_price_per_million"]),
+        mock_success_rate=float(item.get("mock_success_rate", 1.0)),
+    )
+
+
+def _optional_int(value: object) -> int | None:
+    if value is None:
+        return None
+    return int(value)
+
+
+def _pairs(raw: object) -> tuple[tuple[str, str], ...] | None:
+    if not raw:
+        return None
+    return tuple((str(a), str(b)) for a, b in raw)

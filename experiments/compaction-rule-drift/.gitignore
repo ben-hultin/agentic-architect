@@ -1,0 +1,12 @@
+results_compaction/
+results_compaction_pilot/
+results_compaction_full/
+results_compaction_ablation/
+sample_results/
+.env
+__pycache__/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ruff_cache/

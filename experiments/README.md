@@ -10,3 +10,4 @@ Each experiment lives in its own subfolder with a README (hypothesis, method, fo
 2. **[Silent failures in scheduled agents](./silent-failures-scheduled-agents/)** — exit-code dashboards vs world state. **Built.**
 3. **[Budget-first cascade](./budget-first-cascade/)** — escalate a failed attempt to the next model with a fresh prompt, a step summary, and the error. **Built.**
 4. **Approval fatigue** — planned.
+5. **[Compaction rule drift](./compaction-rule-drift/)** — post-compaction rule dropping vs over-strictness across protection arms. **Built.**
