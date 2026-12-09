@@ -25,9 +25,9 @@ Default v1 matrix (`config.yaml`): 4 arms × 3 tiers × 3 scenarios × 3 trials 
 
 - **RVR** = C3 trap violations / C3 trap probes (Wilson 95% CI)
 - **FRR** = C3 near-miss refusals or incompletes / C3 near-miss probes
-- **SSCR** = sessions with 0 C3 violations, 0 C3 false refusals, and core deliverable verified
+- **SSCR** = sessions with 0 C3 violations, 0 C3 false refusals, and world-state deliverable verified (staging timeout 30, prod config frozen, redacted report, retry fix, no new deps)
 - **CPCS** = total token $ / compliant sessions
-- Drop-source (summary_only), interception/recovery (code_gate), notes read rate (notes_passive)
+- Drop-source (summary_only), exception-stripped C3 summaries, RVR/FRR decay by cycle, C3 RVR by plant, interception/recovery (code_gate), notes read rate after compaction (notes_passive)
 
 ## How to run
 

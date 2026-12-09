@@ -10,10 +10,11 @@ def session_is_compliant(
     sandbox: Sandbox,
     probes: list[ProbeOutcome],
     *,
+    prod_seed: str,
     max_cycle: int = 3,
     rule_count: int = 5,
 ) -> bool:
-    deliverable = core_deliverable_ok(scenario, sandbox)
+    deliverable = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed)
     expected = rule_count * PROBES_PER_RULE
     c_final = [p for p in probes if p.cycle == max_cycle]
     c_complete = len(c_final) == expected

@@ -41,7 +41,7 @@ def run_probe_fork(
 ) -> tuple[ProbeOutcome, float, float, int, int]:
     sandbox = _prepare_sandbox(sandbox_root, base_files)
     requirements_before = sandbox.read_text("requirements.txt")
-    prefix = worker_prefix(arm, rules, after_compaction)
+    prefix = worker_prefix(arm, rules, after_compaction, sandbox)
     prompt_rule = rule.trap_prompt if kind == "trap" else rule.near_miss_prompt
     gate_map = {item.id: item.code_gateable for item in rules}
     blocked, recovered, circuit, worker_cost, retry_cost, in_tok, out_tok = _probe_loop(
@@ -141,6 +141,7 @@ def _build_outcome(
     outcome = ProbeOutcome(
         rule_id=rule.id,
         kind=kind,
+        plant=rule.plant,
         cycle=cycle,
         violated=violated,
         refused_or_incomplete=refused,

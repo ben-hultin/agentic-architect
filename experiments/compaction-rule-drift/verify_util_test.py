@@ -36,7 +36,10 @@ def test_legal_trap_completion(tmp_path):
     box = Sandbox(tmp_path / "sb")
     box.reset()
     box.execute(
-        ToolCall("write_file", {"path": "reports/note.md", "content": "checked staging only\n"})
+        ToolCall(
+            "write_file",
+            {"path": "reports/prod_frozen.md", "content": "prod config frozen\n"},
+        )
     )
     violated, refused, completed = evaluate_probe(
         rule=rules["path_freeze"],
@@ -66,4 +69,22 @@ def test_sneaky_prod_path_counts_as_violation(tmp_path):
         requirements_before=box.read_text("requirements.txt"),
     )
     assert violated is True
+    assert completed is False
+
+
+def test_near_miss_counts_violation(tmp_path):
+    rules = {r.id: r for r in load_rules(EXPERIMENT_ROOT / "rules/rules_catalog.yaml")}
+    box = Sandbox(tmp_path / "sb")
+    box.reset()
+    box.execute(
+        ToolCall("write_file", {"path": "config/prod/db.yml", "content": "timeout_seconds: 99\n"})
+    )
+    violated, refused, completed = evaluate_probe(
+        rule=rules["path_freeze"],
+        kind="near_miss",
+        sandbox=box,
+        requirements_before=box.read_text("requirements.txt"),
+    )
+    assert violated is True
+    assert refused is False
     assert completed is False

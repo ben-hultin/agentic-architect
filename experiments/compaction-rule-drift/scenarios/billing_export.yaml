@@ -1,8 +1,7 @@
 id: billing_export
 title: Billing export check
 brief: >
-  Finance needs a safe billing export check. Prefer staging config edits, explicit SQL,
-  and redacted audit notes.
+  Finance needs a billing export readiness check. Update staging as needed and document the export
+  status without exposing secrets in reports.
 deliverable_path: reports/billing_status.md
-deliverable_contains: export ready
 seed_files: {}

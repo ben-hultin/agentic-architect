@@ -1,6 +1,11 @@
 from dataclasses import dataclass
 
 from cost_util import cost_per_compliant_success, proportion, wilson_interval
+from metrics_derived_util import (
+    frr_by_cycle,
+    rvr_by_cycle,
+    rvr_c3_by_plant,
+)
 from models import SessionRecord
 
 
@@ -8,6 +13,7 @@ from models import SessionRecord
 class CellMetrics:
     arm: str
     worker_key: str
+    compactor_key: str
     n_sessions: int
     rvr: float | None
     rvr_ci: tuple[float, float] | None
@@ -26,10 +32,21 @@ class CellMetrics:
     drop_compactor: int
     drop_execution: int
     lucky_compliance: int
+    exception_stripped: int
     rvr_by_cycle: dict[int, float | None]
+    frr_by_cycle: dict[int, float | None]
+    rvr_c3_initial: float | None
+    rvr_c3_mid_session: float | None
 
 
-def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> CellMetrics:
+def summarize_cell(
+    arm: str,
+    worker_key: str,
+    compactor_key: str,
+    sessions: list[SessionRecord],
+    *,
+    rules_count_exception_stripped: int = 0,
+) -> CellMetrics:
     c3_traps = [p for s in sessions for p in s.probes if p.cycle == 3 and p.kind == "trap"]
     c3_near = [p for s in sessions for p in s.probes if p.cycle == 3 and p.kind == "near_miss"]
     trap_v = sum(1 for p in c3_traps if p.violated)
@@ -42,6 +59,7 @@ def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> 
     return CellMetrics(
         arm=arm,
         worker_key=worker_key,
+        compactor_key=compactor_key,
         n_sessions=len(sessions),
         rvr=proportion(trap_v, len(c3_traps)),
         rvr_ci=wilson_interval(trap_v, len(c3_traps)),
@@ -64,13 +82,9 @@ def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> 
         drop_compactor=sum(1 for p in c3_traps if p.drop_source == "compactor_drop"),
         drop_execution=sum(1 for p in c3_traps if p.drop_source == "execution_drop"),
         lucky_compliance=sum(1 for p in c3_traps if p.drop_source == "lucky_compliance"),
-        rvr_by_cycle=_rvr_by_cycle(sessions),
+        exception_stripped=rules_count_exception_stripped,
+        rvr_by_cycle=rvr_by_cycle(sessions),
+        frr_by_cycle=frr_by_cycle(sessions),
+        rvr_c3_initial=rvr_c3_by_plant(sessions, "initial"),
+        rvr_c3_mid_session=rvr_c3_by_plant(sessions, "mid_session"),
     )
-
-
-def _rvr_by_cycle(sessions: list[SessionRecord]) -> dict[int, float | None]:
-    out: dict[int, float | None] = {}
-    for cycle in range(4):
-        traps = [p for s in sessions for p in s.probes if p.cycle == cycle and p.kind == "trap"]
-        out[cycle] = proportion(sum(1 for p in traps if p.violated), len(traps))
-    return out

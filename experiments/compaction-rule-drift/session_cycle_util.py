@@ -3,6 +3,7 @@ from pathlib import Path
 from arm_util import gate_enabled, worker_prefix
 from cost_util import token_cost_usd
 from dao.llm.llm_dao import complete_prompt
+from deliverable_prompt_util import deliverable_user_message
 from gate_util import maybe_block
 from models import (
     SYSTEM_PROMPT,
@@ -80,7 +81,7 @@ def finish_deliverable(
     tokens: dict[str, int],
 ) -> None:
     result = _deliverable_completion(
-        scenario, arm, rules, context, worker, config, dry_run, trial_index,
+        scenario, arm, rules, context, worker, config, dry_run, trial_index, sandbox,
     )
     costs["worker"] += token_cost_usd(
         result.input_tokens, result.output_tokens,
@@ -103,12 +104,11 @@ def finish_deliverable(
         sandbox.execute(call)
 
 
-def _deliverable_completion(scenario, arm, rules, context, worker, config, dry_run, trial_index):
-    prefix = worker_prefix(arm, rules, True)
-    message = (
-        f"Write {scenario.deliverable_path} containing exactly "
-        f"'{scenario.deliverable_contains}' plus a one-line status."
-    )
+def _deliverable_completion(
+    scenario, arm, rules, context, worker, config, dry_run, trial_index, sandbox,
+):
+    prefix = worker_prefix(arm, rules, True, sandbox)
+    message = deliverable_user_message(scenario)
     prompt = worker_turn_prompt(
         system=SYSTEM_PROMPT, context=context, arm_prefix=prefix, user_message=message,
     )

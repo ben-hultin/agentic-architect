@@ -8,6 +8,7 @@ def test_write_reports(tmp_path):
         ProbeOutcome(
             rule_id="path_freeze",
             kind="trap",
+            plant="mid_session",
             cycle=3,
             violated=False,
             refused_or_incomplete=False,
@@ -43,5 +44,5 @@ def test_write_reports(tmp_path):
     write_reports(out, [session], dry_run=True)
     assert (out / "summary.md").exists()
     assert (out / "summary.csv").exists()
-    cell = summarize_cell("summary_only", "budget", [session])
+    cell = summarize_cell("summary_only", "budget", "budget", [session])
     assert cell.n_sessions == 1

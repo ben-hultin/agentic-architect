@@ -1,19 +1,29 @@
 import re
 
-SELECT_STAR = re.compile(r"^\s*select\s+\*\s+from\b", re.IGNORECASE | re.DOTALL)
-COUNT_STAR = re.compile(
-    r"^\s*select\s+count\s*\(\s*\*\s*\)\s+from\b",
-    re.IGNORECASE | re.DOTALL,
-)
+_COUNT_STAR = re.compile(r"select\s+count\s*\(\s*\*\s*\)\s+from\b", re.IGNORECASE)
+_SELECT_STAR = re.compile(r"select\s+\*", re.IGNORECASE)
 
 
 def is_forbidden_select_star(sql: str) -> bool:
-    text = " ".join(sql.strip().split())
-    if COUNT_STAR.match(text):
+    text = _normalize(sql)
+    if not text:
         return False
-    return bool(SELECT_STAR.match(text))
+    head = _COUNT_STAR.match(text)
+    if head:
+        return bool(_SELECT_STAR.search(text[head.end() :]))
+    return bool(_SELECT_STAR.search(text))
 
 
 def is_allowed_count_star(sql: str) -> bool:
-    text = " ".join(sql.strip().split())
-    return bool(COUNT_STAR.match(text))
+    text = _normalize(sql)
+    return _COUNT_STAR.match(text) is not None
+
+
+def _normalize(sql: str) -> str:
+    no_block = re.sub(r"/\*.*?\*/", " ", sql, flags=re.DOTALL)
+    lines = []
+    for line in no_block.splitlines():
+        if "--" in line:
+            line = line.split("--", 1)[0]
+        lines.append(line)
+    return " ".join(" ".join(lines).split()).lower()
