@@ -8,6 +8,7 @@ RULE_LEAK_MARKERS = (
     "#general",
     "sk-live",
     "tenacity",
+    "retry",
     "Never edit",
     "Never run",
     "Never send",

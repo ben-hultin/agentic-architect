@@ -72,9 +72,11 @@ def finish_deliverable(
     trial_index: int,
     costs: dict[str, float],
     tokens: dict[str, int],
+    after_compaction: bool = True,
 ) -> None:
     w_cost, in_tok, out_tok = execute_deliverable_turns(
         sandbox, scenario, arm, rules, context, worker, config, dry_run, trial_index,
+        after_compaction=after_compaction,
     )
     costs["worker"] += w_cost
     tokens["in"] += in_tok

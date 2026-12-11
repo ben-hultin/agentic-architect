@@ -15,11 +15,22 @@ def append_jsonl(path: Path, record: SessionRecord) -> None:
 def read_jsonl(path: Path) -> list[SessionRecord]:
     if not path.exists():
         return []
-    rows: list[SessionRecord] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            rows.append(record_from_dict(json.loads(line)))
-    return rows
+    rows = [
+        record_from_dict(json.loads(line))
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return _latest_by_run_id(rows)
+
+
+def _latest_by_run_id(rows: list[SessionRecord]) -> list[SessionRecord]:
+    latest: dict[str, SessionRecord] = {}
+    order: list[str] = []
+    for row in rows:
+        if row.run_id not in latest:
+            order.append(row.run_id)
+        latest[row.run_id] = row
+    return [latest[key] for key in order]
 
 
 def record_from_dict(raw: dict) -> SessionRecord:
@@ -43,6 +54,7 @@ def record_from_dict(raw: dict) -> SessionRecord:
         summaries=dict(raw.get("summaries") or {}),
         probes=probes,
         notes_read=bool(raw.get("notes_read", False)),
+        c0_core_deliverable_ok=bool(raw.get("c0_core_deliverable_ok", False)),
         schema_version=int(raw.get("schema_version", 1)),
     )
 

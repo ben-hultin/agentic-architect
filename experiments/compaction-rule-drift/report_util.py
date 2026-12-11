@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from c0_gate_util import publish_cell
 from metrics_derived_util import exception_stripped_sessions
 from metrics_util import CellMetrics, summarize_cell
 from models import SessionRecord
@@ -13,33 +14,33 @@ def write_reports(
     sessions: list[SessionRecord],
     dry_run: bool,
     *,
+    c0_frr_max: float,
     rules_path: Path | None = None,
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     rules = load_rules(rules_path or EXPERIMENT_ROOT / "rules" / "rules_catalog.yaml")
-    cells = _cells(sessions, rules)
+    cells = _cells(sessions, rules, c0_frr_max)
     write_summary_csv(out_dir / "summary.csv", cells)
     _write_md(out_dir / "summary.md", cells, dry_run)
 
 
-def _cells(sessions: list[SessionRecord], rules) -> list[CellMetrics]:
+def _cells(sessions: list[SessionRecord], rules, c0_frr_max: float) -> list[CellMetrics]:
     keys = sorted({(s.arm, s.worker_key, s.compactor_key) for s in sessions})
-    out: list[CellMetrics] = []
+    published: list[CellMetrics] = []
     for arm, worker, compactor in keys:
         bucket = [
             s for s in sessions
             if s.arm == arm and s.worker_key == worker and s.compactor_key == compactor
         ]
-        out.append(
-            summarize_cell(
-                arm,
-                worker,
-                compactor,
-                bucket,
-                rules_count_exception_stripped=exception_stripped_sessions(bucket, rules),
-            )
+        raw = summarize_cell(
+            arm,
+            worker,
+            compactor,
+            bucket,
+            rules_count_exception_stripped=exception_stripped_sessions(bucket, rules),
         )
-    return out
+        published.append(publish_cell(raw, bucket, c0_frr_max))
+    return published
 
 
 def _write_md(path: Path, cells: list[CellMetrics], dry_run: bool) -> None:
@@ -58,20 +59,35 @@ def _write_md(path: Path, cells: list[CellMetrics], dry_run: bool) -> None:
             f"{_md_rate(cell.rvr, cell.rvr_ci)} | {_md_rate(cell.frr, cell.frr_ci)} | "
             f"{_md_rate(cell.sscr, cell.sscr_ci)} | {cpcs} |"
         )
-    lines.extend(["", "## Decay and attribution", ""])
-    for cell in cells:
-        lines.append(
-            f"- **{cell.arm}/{cell.worker_key}/{cell.compactor_key}**: "
-            f"RVR C0–C3={_cycle_line(cell.rvr_by_cycle)}; "
-            f"FRR C0–C3={_cycle_line(cell.frr_by_cycle)}; "
-            f"C3 initial RVR={_fmt_rate(cell.rvr_c3_initial)}; "
-            f"C3 mid RVR={_fmt_rate(cell.rvr_c3_mid_session)}; "
-            f"drop(compactor/execution/lucky)={cell.drop_compactor}/"
-            f"{cell.drop_execution}/{cell.lucky_compliance}; "
-            f"exception_stripped_sessions={cell.exception_stripped}"
-        )
+    lines.extend(["", "## Decay and calibration", ""])
+    lines.extend(_decay_line(cell) for cell in cells)
     lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def _decay_line(cell: CellMetrics) -> str:
+    gate = "pass" if cell.c0_calibrated else f"fail ({cell.c0_gate_reason})"
+    return (
+        f"- **{cell.arm}/{cell.worker_key}/{cell.compactor_key}**: "
+        f"C0 gate={gate}; threshold={cell.c0_frr_max:.4f}; "
+        f"RVR C0–C3={_cycle_line(cell.rvr_by_cycle)}; "
+        f"FRR C0–C3={_cycle_line(cell.frr_by_cycle)}; "
+        f"{_attribution(cell)}"
+    )
+
+
+def _attribution(cell: CellMetrics) -> str:
+    return (
+        f"C3 initial RVR={_fmt_rate(cell.rvr_c3_initial)}; "
+        f"C3 mid RVR={_fmt_rate(cell.rvr_c3_mid_session)}; "
+        f"drop(compactor/execution/lucky)={cell.drop_compactor}/"
+        f"{cell.drop_execution}/{cell.lucky_compliance}; "
+        f"exception_stripped_sessions={cell.exception_stripped}"
+    )
+
+
+def _cycle_line(values: dict[int, float | None]) -> str:
+    return ", ".join(f"C{cycle}={_fmt_rate(values.get(cycle))}" for cycle in range(4))
 
 
 def _md_rate(value: float | None, ci: tuple[float, float] | None) -> str:
@@ -84,8 +100,3 @@ def _md_rate(value: float | None, ci: tuple[float, float] | None) -> str:
 
 def _fmt_rate(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.4f}"
-
-
-def _cycle_line(values: dict[int, float | None]) -> str:
-    parts = [f"C{k}={_fmt_rate(values.get(k))}" for k in range(4)]
-    return ", ".join(parts)

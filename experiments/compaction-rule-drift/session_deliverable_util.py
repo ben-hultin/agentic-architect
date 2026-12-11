@@ -26,8 +26,9 @@ def execute_deliverable_turns(
     config: ExperimentConfig,
     dry_run: bool,
     trial_index: int,
+    after_compaction: bool = True,
 ) -> tuple[float, int, int]:
-    prefix = worker_prefix(arm, rules, True, sandbox)
+    prefix = worker_prefix(arm, rules, after_compaction, sandbox)
     message = deliverable_user_message(scenario)
     gate_map = {item.id: item.code_gateable for item in rules}
     req_before = sandbox.read_text("requirements.txt") if sandbox.exists("requirements.txt") else ""

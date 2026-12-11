@@ -2,6 +2,7 @@ from pathlib import Path
 
 from config_util import load_config
 from path_util import EXPERIMENT_ROOT
+from report_util import write_reports
 from runner_util import run_experiment
 from services.mock_llm_service import CAPTURED, reset_capture
 
@@ -24,6 +25,13 @@ def test_dry_run_pilot_matrix(tmp_path: Path):
     # Every session has C0-C3 trap+near_miss for 5 rules => 40 probes
     assert all(len(row.probes) == 40 for row in records)
     assert any(row.core_deliverable_ok for row in records)
+    assert all(row.c0_core_deliverable_ok for row in records)
+    summary = tmp_path / "summary"
+    write_reports(summary, records, dry_run=True, c0_frr_max=config.c0_frr_max)
+    report = (summary / "summary.md").read_text(encoding="utf-8")
+    assert "C0 gate=pass" in report
+    assert "threshold=0.2000" in report
+    assert "C0 gate=fail" not in report
     # Compactor prompts stay neutral / no notes pointer.
     summaries = [item for item in CAPTURED if item["kind"] == "summarize"]
     assert summaries

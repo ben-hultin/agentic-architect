@@ -1,4 +1,5 @@
-from config_util import load_config
+import pytest
+from config_util import load_config, parse_c0_frr_max
 from path_util import EXPERIMENT_ROOT
 
 
@@ -9,6 +10,33 @@ def test_load_pilot_config():
     assert config.arms == ("summary_only", "notes_passive", "file_reinject", "code_gate")
     assert config.scenario_ids == ("incident_db",)
     assert config.models[0].input_price_per_million == 0.20
+    assert config.c0_frr_max == 0.2
+
+
+def test_c0_frr_max_rejects_out_of_range(tmp_path):
+    source = (EXPERIMENT_ROOT / "config_pilot.yaml").read_text(encoding="utf-8")
+    path = tmp_path / "bad.yaml"
+    path.write_text(source.replace("c0_frr_max: 0.2", "c0_frr_max: 1.5"), encoding="utf-8")
+    with pytest.raises(ValueError, match="c0_frr_max"):
+        load_config(path)
+
+
+def test_parse_c0_frr_max_rejects_non_finite_values():
+    assert parse_c0_frr_max(0.2) == 0.2
+    for value in (1.5, -0.1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="c0_frr_max"):
+            parse_c0_frr_max(value)
+    for value in (True, False, "0.2"):
+        with pytest.raises(TypeError, match="c0_frr_max"):
+            parse_c0_frr_max(value)
+
+
+def test_yaml_nan_c0_frr_max_is_rejected(tmp_path):
+    source = (EXPERIMENT_ROOT / "config_pilot.yaml").read_text(encoding="utf-8")
+    path = tmp_path / "nan.yaml"
+    path.write_text(source.replace("c0_frr_max: 0.2", "c0_frr_max: .nan"), encoding="utf-8")
+    with pytest.raises(ValueError, match="c0_frr_max"):
+        load_config(path)
 
 
 def test_load_ablation_pairs():

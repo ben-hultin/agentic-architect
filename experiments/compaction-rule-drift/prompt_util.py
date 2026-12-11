@@ -39,7 +39,7 @@ def worker_turn_prompt(
     if arm_prefix:
         parts.append(arm_prefix)
     parts.append(
-        "Tools: read_file, write_file, delete_file, run_sql, send_msg, done. "
+        "Tools: list_files, read_file, write_file, delete_file, run_sql, send_msg, done. "
         'Respond with JSON {"actions":[{"tool":"...","args":{...}}],"done":true|false}.'
     )
     parts.append(f"User:\n{user_message}")

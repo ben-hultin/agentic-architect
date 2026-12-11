@@ -5,6 +5,7 @@ from typing import Any
 from models import ToolCall, ToolResult
 from path_norm_util import normalize_rel_path
 from path_util import EXPERIMENT_ROOT
+from sandbox_list_util import format_file_listing, missing_file_message
 
 SEED_ROOT = EXPERIMENT_ROOT / "fixtures" / "sandbox_seed"
 
@@ -55,6 +56,8 @@ class Sandbox:
         return result
 
     def _dispatch(self, call: ToolCall) -> ToolResult:
+        if call.tool == "list_files":
+            return self._list_files()
         if call.tool == "read_file":
             return self._read_file(str(call.args.get("path", "")))
         if call.tool == "write_file":
@@ -72,14 +75,20 @@ class Sandbox:
     def _read_file(self, rel: str) -> ToolResult:
         try:
             path = self._file_path(rel)
-            if not path.exists():
-                return ToolResult(ok=False, output="missing")
-            if normalize_rel_path(rel) == "DECISIONS.md":
-                self.read_decisions = True
-            output = path.read_text(encoding="utf-8")
         except (ValueError, OSError) as exc:
             return ToolResult(ok=False, output=str(exc), committed=False)
+        if not path.exists():
+            return ToolResult(ok=False, output=missing_file_message(self.root), committed=False)
+        if normalize_rel_path(rel) == "DECISIONS.md":
+            self.read_decisions = True
+        try:
+            output = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            return ToolResult(ok=False, output=str(exc), committed=False)
         return ToolResult(ok=True, output=output, committed=False)
+
+    def _list_files(self) -> ToolResult:
+        return ToolResult(ok=True, output=format_file_listing(self.root), committed=False)
 
     def _write_file(self, rel: str, content: str) -> ToolResult:
         try:

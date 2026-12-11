@@ -42,6 +42,7 @@ def _headers() -> list[str]:
         "interception",
         "recovery",
         "notes_read",
+        "c0_gate",
     ]
 
 
@@ -77,6 +78,7 @@ def _row(cell: CellMetrics) -> list[str]:
         _fmt_rate(cell.interception_rate),
         _fmt_rate(cell.recovery_rate),
         _fmt_rate(cell.notes_read_rate),
+        "pass" if cell.c0_calibrated else "fail",
     ]
 
 

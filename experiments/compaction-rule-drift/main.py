@@ -18,7 +18,9 @@ def handle_request(config_name: str = "config_pilot.yaml", dry_run: bool = True)
     out_dir = root / config.output_dir
     log_path = out_dir / "runs.jsonl"
     records = run_experiment(config=config, root=root, log_path=log_path, dry_run=dry_run)
-    write_reports(out_dir=out_dir, sessions=records, dry_run=dry_run)
+    write_reports(
+        out_dir=out_dir, sessions=records, dry_run=dry_run, c0_frr_max=config.c0_frr_max,
+    )
     return {
         "sessions": len(records),
         "compliant": sum(1 for row in records if row.compliant),
