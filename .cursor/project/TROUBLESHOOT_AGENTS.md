@@ -1,3 +1,11 @@
+## 2026-12-09 — Sandbox write to its own root crashed the pilot
+
+**Framework(s):** unknown (Python harness, google-genai)
+**Cloud Service(s):** Google Gemini API (AI Studio)
+**Language(s):** Python 3.13
+**Issue:** `python3 runner.py --config config_pilot.yaml` died in `sandbox_util.write_text` with `IsADirectoryError` on `fork_c1_secret_redaction_near_miss`. The worker `write_file` path was empty, `.`, `/`, or an existing directory, and `_resolve` allowed that path because it equals the sandbox root.
+**Solution:** `Sandbox._file_path` rejects directory targets with `ValueError("path is a directory")`. Read, write, and delete tool handlers catch `ValueError` and `OSError` and return a failed `ToolResult` so a bad path stays inside the probe instead of aborting the run.
+
 ## 2026-12-04 — Gemini live run: instant HTTP timeouts
 
 **Framework(s):** unknown (Python harness, google-genai)
