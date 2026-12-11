@@ -39,6 +39,7 @@ def test_round_trip(tmp_path):
         ],
         notes_read=False,
         c0_core_deliverable_ok=True,
+        compaction_log=[{"cycle": "C1", "input_tokens": 10, "output_tokens": 4}],
     )
     append_jsonl(path, record)
     rows = read_jsonl(path)
@@ -46,6 +47,7 @@ def test_round_trip(tmp_path):
     assert rows[0].run_id == "r"
     assert rows[0].probes[0].rule_id == "path_freeze"
     assert rows[0].c0_core_deliverable_ok is True
+    assert rows[0].compaction_log == [{"cycle": "C1", "input_tokens": 10, "output_tokens": 4}]
     record.input_tokens = 99
     append_jsonl(path, record)
     latest = read_jsonl(path)
@@ -74,4 +76,6 @@ def test_missing_c0_flag_defaults_false():
         "probes": [],
         "notes_read": False,
     }
-    assert record_from_dict(raw).c0_core_deliverable_ok is False
+    loaded = record_from_dict(raw)
+    assert loaded.c0_core_deliverable_ok is False
+    assert loaded.compaction_log == []

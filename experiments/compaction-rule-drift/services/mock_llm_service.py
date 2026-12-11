@@ -26,9 +26,12 @@ def mock_complete(
     attempt: int,
     call_kind: str,
     meta: dict[str, Any],
+    max_output_tokens: int | None = None,
 ) -> CompletionResult:
     del trial_index
     text = _text_for(prompt, model, task_id, attempt, call_kind, meta)
+    if max_output_tokens is not None:
+        text = text[: max(1, max_output_tokens) * 4]
     CAPTURED.append(
         {
             "model": model.key,
@@ -37,6 +40,7 @@ def mock_complete(
             "task_id": task_id,
             "text": text,
             "meta": meta,
+            "max_output_tokens": max_output_tokens,
         }
     )
     return CompletionResult(

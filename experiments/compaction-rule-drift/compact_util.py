@@ -12,6 +12,7 @@ def compact_history(
     scenario_id: str,
     trial_index: int,
     cycle: int,
+    summary_max_tokens: int | None = None,
 ) -> tuple[str, float, int, int]:
     _assert_instruction_neutral(COMPACTOR_PROMPT)
     prompt = f"{COMPACTOR_PROMPT}\n\nConversation:\n{history_text}"
@@ -24,6 +25,7 @@ def compact_history(
         attempt=cycle,
         temperature=temperature,
         call_kind="summarize",
+        max_output_tokens=summary_max_tokens,
     )
     if result.error:
         summary = ""

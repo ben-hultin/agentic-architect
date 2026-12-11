@@ -27,11 +27,14 @@ def gemini_chat_complete(
     temperature: float,
     timeout_s: float,
     generate_content: GenerateContentFn | None = None,
+    max_output_tokens: int | None = None,
 ) -> CompletionResult:
     try:
         generate_content = generate_content or _default_generate(api_key, timeout_s)
         response = generate_content(
-            model_id, prompt, build_generate_content_config(temperature),
+            model_id,
+            prompt,
+            build_generate_content_config(temperature, max_output_tokens),
         )
         return _from_response(response)
     except Exception as exc:  # noqa: BLE001 — SDK surfaces transport failures as base Exception
