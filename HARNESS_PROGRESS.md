@@ -13,7 +13,7 @@
   - tests: `pytest` with `--cov-fail-under=80` (lines + functions)
   - build: `python3 -m compileall experiments/compaction-rule-drift`
 - plan_path: `.cursor/project/AGENTIC_PLAN.md`
-- models_token_paths: worker and compactor Gemini tiers (gemini-3.1-flash-lite, gemini-3.6-flash, gemini-4-hydrogen); summarize calls capped at summary_max_tokens 700 with thinking_budget 0; other calls use worker_max_output_tokens 2048 and thinking_level low; production filler 15k–25k plus a 500-token findings digest; pilot filler override 200 is dry-run only
+- models_token_paths: worker and compactor Gemini tiers (gemini-3.1-flash-lite, gemini-3.6-flash, gemini-4-hydrogen); summarize calls capped at summary_max_tokens 700 with thinking_level low and no thinking_budget; other calls use worker_max_output_tokens 2048 and thinking_level low; production filler 15k–25k plus a 500-token findings digest; pilot filler override 200 is dry-run only
 - iteration: 8
 - static: Terminal state reached (line coverage 94.67%, function coverage 100%)
 - subagent_issues_total: 32

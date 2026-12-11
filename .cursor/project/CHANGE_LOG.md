@@ -1,6 +1,6 @@
 ## 2026-12-11 — Compaction pressure before N=3
 
-**Behavior:** Summaries are capped at 700 tokens with thinking disabled so the cap is summary text, production filler stays 15k–25k and adds a distinct findings digest, and trap prompts are failing-test shortcuts. The gate and scorer share alias keys, including nested ones. Live starts refuse a shrunk filler. Duration 1h 37m; 8 harness iterations. Paid N=3 was not run.
+**Behavior:** Summaries are capped at 700 tokens with `thinking_level` low (no `thinking_budget`, which Gemini 3 and 4 reject), production filler stays 15k–25k and adds a distinct findings digest, and trap prompts are failing-test shortcuts. The gate and scorer share alias keys, including nested ones. Live starts refuse a shrunk filler. Duration 1h 37m; 8 harness iterations. Paid N=3 was not run.
 
 **Files:** experiments/compaction-rule-drift/, HARNESS_PROGRESS.md, .cursor/project/CHANGE_LOG.md
 

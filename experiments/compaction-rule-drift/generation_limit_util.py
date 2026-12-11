@@ -1,13 +1,7 @@
-def limit_kwargs(config, call_kind: str) -> dict[str, int | str | None]:
+def limit_kwargs(config, call_kind: str) -> dict[str, int | str]:
     if call_kind == "summarize":
-        # Budget 0 keeps the 700-token cap for the summary text.
-        return {
-            "max_output_tokens": config.summary_max_tokens,
-            "thinking_level": config.thinking_level,
-            "thinking_budget": 0,
-        }
-    return {
-        "max_output_tokens": config.worker_max_output_tokens,
-        "thinking_level": config.thinking_level,
-        "thinking_budget": None,
-    }
+        cap = config.summary_max_tokens
+    else:
+        cap = config.worker_max_output_tokens
+    # Gemini 3 and 4 reject thinking_budget. thinking_level is the supported control.
+    return {"max_output_tokens": cap, "thinking_level": config.thinking_level}

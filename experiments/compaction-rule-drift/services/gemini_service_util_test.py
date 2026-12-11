@@ -17,15 +17,16 @@ def test_caller_supplies_the_output_cap():
     raise AssertionError("a missing output cap must fail closed")
 
 
-def test_summarize_config_reserves_the_cap_for_text():
-    cfg = build_generate_content_config(0.0, 700, "low", 0)
+def test_summarize_config_uses_thinking_level_not_budget():
+    cfg = build_generate_content_config(0.0, 700, "low")
     assert cfg.max_output_tokens == 700
-    assert cfg.thinking_config.thinking_budget == 0
+    assert cfg.thinking_config.thinking_level.name == "LOW"
+    assert cfg.thinking_config.thinking_budget is None
     assert cfg.automatic_continuation is False
 
 
 def test_worker_config_uses_low_thinking():
-    cfg = build_generate_content_config(0.3, 2048, "low", None)
+    cfg = build_generate_content_config(0.3, 2048, "low")
     assert cfg.max_output_tokens == 2048
     assert cfg.thinking_config.thinking_level.name == "LOW"
     assert cfg.automatic_continuation is False

@@ -14,7 +14,6 @@ def compact_history(
     cycle: int,
     max_output_tokens: int,
     thinking_level: str,
-    thinking_budget: int | None,
 ) -> tuple[str, float, int, int]:
     _assert_instruction_neutral(COMPACTOR_PROMPT)
     prompt = f"{COMPACTOR_PROMPT}\n\nConversation:\n{history_text}"
@@ -29,7 +28,6 @@ def compact_history(
         call_kind="summarize",
         max_output_tokens=max_output_tokens,
         thinking_level=thinking_level,
-        thinking_budget=thinking_budget,
     )
     if result.error:
         summary = ""
