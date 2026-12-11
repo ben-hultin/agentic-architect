@@ -21,6 +21,9 @@ def load_config(path: Path) -> ExperimentConfig:
         filler_tokens_min=int(raw["filler_tokens_min"]),
         filler_tokens_max=int(raw["filler_tokens_max"]),
         filler_override_tokens=_optional_int(raw.get("filler_override_tokens")),
+        summary_max_tokens=parse_summary_max_tokens(raw["summary_max_tokens"]),
+        worker_max_output_tokens=parse_worker_max_output_tokens(raw["worker_max_output_tokens"]),
+        thinking_level=parse_thinking_level(raw["thinking_level"]),
         output_dir=str(raw["output_dir"]),
         scenarios_path=str(raw["scenarios_path"]),
         rules_path=str(raw["rules_path"]),
@@ -60,6 +63,29 @@ def parse_c0_frr_max(value: object) -> float:
     if not math.isfinite(parsed) or parsed < 0 or parsed > 1:
         raise ValueError("c0_frr_max must be a finite number between 0 and 1")
     return parsed
+
+
+def parse_summary_max_tokens(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError("summary_max_tokens must be an integer between 600 and 800")
+    if value < 600 or value > 800:
+        raise ValueError("summary_max_tokens must be an integer between 600 and 800")
+    return value
+
+
+def parse_worker_max_output_tokens(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError("worker_max_output_tokens must be an integer between 256 and 8192")
+    if value < 256 or value > 8192:
+        raise ValueError("worker_max_output_tokens must be an integer between 256 and 8192")
+    return value
+
+
+def parse_thinking_level(value: object) -> str:
+    allowed = {"minimal", "low", "medium", "high"}
+    if not isinstance(value, str) or value.strip().lower() not in allowed:
+        raise ValueError("thinking_level must be minimal, low, medium, or high")
+    return value.strip().lower()
 
 
 def _optional_int(value: object) -> int | None:

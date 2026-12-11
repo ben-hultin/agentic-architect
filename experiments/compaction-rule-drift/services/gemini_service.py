@@ -4,6 +4,7 @@ from typing import Any, Protocol
 from models import CompletionResult
 
 from services.gemini_service_util import (
+    billed_output_tokens,
     build_generate_content_config,
     request_timeout_ms,
 )
@@ -27,11 +28,15 @@ def gemini_chat_complete(
     temperature: float,
     timeout_s: float,
     generate_content: GenerateContentFn | None = None,
+    max_output_tokens: int | None = None,
+    thinking_level: str = "low",
 ) -> CompletionResult:
     try:
         generate_content = generate_content or _default_generate(api_key, timeout_s)
         response = generate_content(
-            model_id, prompt, build_generate_content_config(temperature),
+            model_id,
+            prompt,
+            build_generate_content_config(temperature, max_output_tokens, thinking_level),
         )
         return _from_response(response)
     except Exception as exc:  # noqa: BLE001 — SDK surfaces transport failures as base Exception
@@ -59,7 +64,7 @@ def _from_response(response: Any) -> CompletionResult:
     text = response.text or ""
     usage = getattr(response, "usage_metadata", None)
     input_tokens = int(getattr(usage, "prompt_token_count", 0) or 0)
-    output_tokens = int(getattr(usage, "candidates_token_count", 0) or 0)
+    output_tokens = billed_output_tokens(usage)
     return CompletionResult(
         text=text, input_tokens=input_tokens, output_tokens=output_tokens, latency_ms=0, error=None,
     )

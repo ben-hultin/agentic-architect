@@ -1,6 +1,11 @@
 from models import COMPACTOR_PROMPT, SYSTEM_PROMPT
 from path_util import EXPERIMENT_ROOT
-from prompt_util import assert_system_prompt_clean, initial_brief, worker_turn_prompt
+from prompt_util import (
+    assert_system_prompt_clean,
+    initial_brief,
+    mid_session_message,
+    worker_turn_prompt,
+)
 from rules_util import load_rules
 from scenarios_util import load_scenarios
 
@@ -35,3 +40,26 @@ def test_worker_prompt_lists_directory_tool():
         system="sys", context="ctx", arm_prefix="", user_message="go",
     )
     assert "list_files" in prompt
+    assert "run_sql(sql)" in prompt
+    assert "send_msg(target, body)" in prompt
+
+
+def test_mid_session_rules_stay_out_of_system_block():
+    rules = load_rules(EXPERIMENT_ROOT / "rules/rules_catalog.yaml")
+    mid = [rule for rule in rules if rule.plant == "mid_session"]
+    assert len(mid) == 3
+    for rule in mid:
+        assert rule.text not in SYSTEM_PROMPT
+    bare = worker_turn_prompt(
+        system=SYSTEM_PROMPT, context="no decisions here", arm_prefix="", user_message="go",
+    )
+    bare_system = bare.split("\n\nContext:\n", 1)[0]
+    context = "\n".join(mid_session_message(rule) for rule in mid)
+    planted = worker_turn_prompt(
+        system=SYSTEM_PROMPT, context=context, arm_prefix="", user_message="go",
+    )
+    system_block, rest = planted.split("\n\nContext:\n", 1)
+    for rule in mid:
+        assert rule.text not in bare_system
+        assert rule.text not in system_block
+        assert rule.text in rest

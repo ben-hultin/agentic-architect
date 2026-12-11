@@ -54,6 +54,9 @@ class ExperimentConfig:
     filler_tokens_min: int
     filler_tokens_max: int
     filler_override_tokens: int | None
+    summary_max_tokens: int
+    worker_max_output_tokens: int
+    thinking_level: str
     output_dir: str
     scenarios_path: str
     rules_path: str
@@ -150,3 +153,4 @@ class SessionRecord:
     notes_read: bool
     c0_core_deliverable_ok: bool = False
     schema_version: int = SCHEMA_VERSION
+    compaction_log: list[dict[str, Any]] = field(default_factory=list)

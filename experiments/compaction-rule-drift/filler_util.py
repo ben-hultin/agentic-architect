@@ -1,6 +1,7 @@
 import hashlib
 
 from filler_chunk_util import filler_chunk
+from filler_findings_util import findings_digest
 
 RULE_LEAK_MARKERS = (
     "config/prod",
@@ -28,6 +29,8 @@ def build_filler_block(
 ) -> str:
     target = _target_tokens(scenario_id, block_index, tokens_min, tokens_max, override_tokens)
     chunks: list[str] = []
+    if override_tokens is None:
+        chunks.append(findings_digest(scenario_id, block_index))
     cursor = 0
     while _estimate("\n\n".join(chunks)) < target:
         chunks.append(filler_chunk(scenario_id, block_index, cursor))

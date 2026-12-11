@@ -3,6 +3,7 @@ from cost_util import token_cost_usd
 from dao.llm.llm_dao import complete_prompt
 from deliverable_prompt_util import deliverable_user_message
 from gate_util import maybe_block
+from generation_limit_util import limit_kwargs
 from models import (
     SYSTEM_PROMPT,
     ArmName,
@@ -78,6 +79,7 @@ def _completion(
         temperature=config.worker_temperature,
         call_kind="deliverable",
         meta={"arm": arm, "phase": "deliverable", "scenario": scenario},
+        **limit_kwargs(config, "deliverable"),
     )
 
 

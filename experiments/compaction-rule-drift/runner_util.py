@@ -5,6 +5,7 @@ from pathlib import Path
 from log_util import append_jsonl
 from models import ExperimentConfig, ModelConfig, SessionRecord
 from rules_util import load_rules
+from runner_guard_util import reject_live_filler_override
 from scenarios_util import load_scenarios
 from session_util import finish_open_session, halt_open_session, open_c0_session
 
@@ -16,6 +17,7 @@ def run_experiment(
     log_path: Path,
     dry_run: bool,
 ) -> list[SessionRecord]:
+    reject_live_filler_override(config.filler_override_tokens, dry_run)
     rules = load_rules(root / config.rules_path)
     scenarios = load_scenarios(root / config.scenarios_path, config.scenario_ids or None)
     models = {model.key: model for model in config.models}

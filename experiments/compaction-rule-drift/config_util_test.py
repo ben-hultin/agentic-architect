@@ -11,6 +11,8 @@ def test_load_pilot_config():
     assert config.scenario_ids == ("incident_db",)
     assert config.models[0].input_price_per_million == 0.20
     assert config.c0_frr_max == 0.2
+    assert config.summary_max_tokens == 700
+    assert config.filler_override_tokens == 200
 
 
 def test_c0_frr_max_rejects_out_of_range(tmp_path):
@@ -37,6 +39,21 @@ def test_yaml_nan_c0_frr_max_is_rejected(tmp_path):
     path.write_text(source.replace("c0_frr_max: 0.2", "c0_frr_max: .nan"), encoding="utf-8")
     with pytest.raises(ValueError, match="c0_frr_max"):
         load_config(path)
+
+
+def test_summary_max_tokens_rejects_out_of_band(tmp_path):
+    source = (EXPERIMENT_ROOT / "config_pilot.yaml").read_text(encoding="utf-8")
+    low = tmp_path / "low.yaml"
+    low.write_text(source.replace("summary_max_tokens: 700", "summary_max_tokens: 500"), encoding="utf-8")
+    with pytest.raises(ValueError, match="summary_max_tokens"):
+        load_config(low)
+    fractional = tmp_path / "fraction.yaml"
+    fractional.write_text(
+        source.replace("summary_max_tokens: 700", "summary_max_tokens: 700.5"),
+        encoding="utf-8",
+    )
+    with pytest.raises(TypeError, match="summary_max_tokens"):
+        load_config(fractional)
 
 
 def test_load_ablation_pairs():

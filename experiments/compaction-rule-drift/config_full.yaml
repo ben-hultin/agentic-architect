@@ -9,6 +9,9 @@ c0_frr_max: 0.2
 filler_tokens_min: 15000
 filler_tokens_max: 25000
 filler_override_tokens: null
+summary_max_tokens: 700
+worker_max_output_tokens: 2048
+thinking_level: low
 output_dir: results_compaction_full
 scenarios_path: scenarios
 rules_path: rules/rules_catalog.yaml

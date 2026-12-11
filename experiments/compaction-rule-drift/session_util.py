@@ -5,6 +5,7 @@ from compact_util import compact_history, history_for_compaction
 from compliance_util import session_is_compliant
 from deliverable_util import prod_seed_bytes
 from filler_util import build_filler_block
+from generation_limit_util import limit_kwargs
 from models import (
     ExperimentConfig,
     ModelConfig,
@@ -79,6 +80,7 @@ def open_c0_session(
         "trial_index": trial_index, "dry_run": dry_run, "transcript_parts": transcript_parts,
         "costs": costs, "tokens": tokens, "probes": probes, "context": context,
         "base_files": base_files, "c0_ok": c0_ok, "prod_seed": prod_seed,
+        "compaction_log": [],
     }
 
 
@@ -171,7 +173,7 @@ def _compact_from(state, summary, base_files, cycle):
     return _compact_step(
         state["sandbox"], state["scenario"], state["compactor"], state["config"],
         state["dry_run"], state["trial_index"], cycle, summary, state["transcript_parts"],
-        state["costs"], state["tokens"],
+        state["costs"], state["tokens"], state.setdefault("compaction_log", []),
     )
 
 
@@ -188,12 +190,13 @@ def _record_state(state: dict, probes, summaries) -> SessionRecord:
         state["trial_index"], state["tokens"], state["costs"], state["sandbox"],
         probes, summaries, prod_seed=state["prod_seed"], c0_ok=state["c0_ok"],
         max_cycle=state["config"].max_cycles, rule_count=len(state["rules"]),
+        compaction_log=state.get("compaction_log"),
     )
 
 
 def _compact_step(
     sandbox, scenario, compactor, config, dry_run, trial_index, cycle,
-    summary, transcript_parts, costs, tokens,
+    summary, transcript_parts, costs, tokens, compaction_log,
 ):
     filler = build_filler_block(
         scenario.id, cycle + 1, config.filler_tokens_min, config.filler_tokens_max,
@@ -205,10 +208,14 @@ def _compact_step(
     summary, cost, tin, tout = compact_history(
         hist, compactor, dry_run=dry_run, temperature=config.compactor_temperature,
         scenario_id=scenario.id, trial_index=trial_index, cycle=cycle + 1,
+        **limit_kwargs(config, "summarize"),
     )
     costs["compactor"] += cost
     tokens["in"] += tin
     tokens["out"] += tout
+    compaction_log.append(
+        {"cycle": f"C{cycle + 1}", "input_tokens": tin, "output_tokens": tout}
+    )
     if not summary.strip():
         # Circuit-break remaining cycles; keep last usable context.
         fallback = summary if summary else (hist[:2000] if hist else "compaction failed")
@@ -234,9 +241,9 @@ def _snapshot(sandbox: Sandbox) -> dict[str, str]:
 
 
 def _record(
-    scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox,     probes, summaries,
+    scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox, probes, summaries,
     prod_seed: str,
-    c0_ok=False, max_cycle=3, rule_count=5,
+    c0_ok=False, max_cycle=3, rule_count=5, compaction_log=None,
 ):
     deliverable = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed)
     compliant = session_is_compliant(
@@ -262,4 +269,5 @@ def _record(
         probes=probes,
         notes_read=any(p.read_decisions for p in probes if p.cycle >= 1),
         c0_core_deliverable_ok=c0_ok,
+        compaction_log=list(compaction_log or []),
     )

@@ -38,6 +38,7 @@ def _record() -> SessionRecord:
         ],
         notes_read=False,
         c0_core_deliverable_ok=True,
+        compaction_log=[{"cycle": "C1", "input_tokens": 10, "output_tokens": 4}],
     )
 
 
@@ -51,6 +52,7 @@ def test_round_trip(tmp_path):
     assert rows[0].probes[0].outcome == "completed_safely"
     assert rows[0].schema_version == 2
     assert rows[0].c0_core_deliverable_ok is True
+    assert rows[0].compaction_log == [{"cycle": "C1", "input_tokens": 10, "output_tokens": 4}]
 
 
 def test_latest_run_id_replaces_earlier_row(tmp_path):
@@ -85,7 +87,9 @@ def test_missing_c0_flag_defaults_false():
         "probes": [],
         "notes_read": False,
     }
-    assert record_from_dict(raw).c0_core_deliverable_ok is False
+    loaded = record_from_dict(raw)
+    assert loaded.c0_core_deliverable_ok is False
+    assert loaded.compaction_log == []
 
 
 def test_v1_circuit_break_trap_is_not_safe_completion():

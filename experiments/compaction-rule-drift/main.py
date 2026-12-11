@@ -9,6 +9,7 @@ ensure_sys_path()
 
 from config_util import load_config
 from report_util import write_reports
+from runner_guard_util import LiveFillerOverrideError
 from runner_util import run_experiment
 
 
@@ -29,7 +30,11 @@ def handle_request(config_name: str = "config_pilot.yaml", dry_run: bool = True)
 
 
 def main() -> int:
-    result = handle_request()
+    try:
+        result = handle_request()
+    except LiveFillerOverrideError as exc:
+        print(exc)
+        return 1
     print(result)
     return 0
 
