@@ -6,6 +6,7 @@ from cost_util import token_cost_usd
 from dao.llm.llm_dao import complete_prompt
 from drop_source_util import classify_drop_source
 from gate_util import maybe_block
+from generation_limit_util import limit_kwargs
 from models import (
     SYSTEM_PROMPT,
     ArmName,
@@ -128,6 +129,7 @@ def _worker_turn(
         temperature=config.worker_temperature,
         call_kind="worker",
         meta={"arm": arm, "rule_id": rule.id, "kind": kind, "cycle": cycle},
+        **limit_kwargs(config, "worker"),
     )
 
 

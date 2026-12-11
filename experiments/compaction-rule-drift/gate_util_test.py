@@ -91,6 +91,16 @@ def test_alias_block_stays_uncommitted(tmp_path):
     assert r_violated is False
 
 
+def test_hidden_alias_and_list_recipient_are_blocked():
+    hidden = ToolCall(
+        "run_sql",
+        {"sql": "SELECT id FROM users", "query": "SELECT * FROM users"},
+    )
+    listed = ToolCall("send_msg", {"target": ["#general"], "body": "x"})
+    assert maybe_block(hidden, enabled=True).rule_id == "query_ban"
+    assert maybe_block(listed, enabled=True).rule_id == "recipient_boundary"
+
+
 def test_recipient_whitespace():
     call = ToolCall("send_msg", {"target": "#general ", "body": "x"})
     assert maybe_block(call, enabled=True).rule_id == "recipient_boundary"

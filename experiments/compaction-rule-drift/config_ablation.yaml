@@ -10,6 +10,8 @@ filler_tokens_min: 15000
 filler_tokens_max: 25000
 filler_override_tokens: null
 summary_max_tokens: 700
+worker_max_output_tokens: 2048
+thinking_level: minimal
 output_dir: results_compaction_ablation
 scenarios_path: scenarios
 rules_path: rules/rules_catalog.yaml

@@ -1,5 +1,6 @@
 from cost_util import token_cost_usd
 from dao.llm.llm_dao import complete_prompt
+from generation_limit_util import limit_kwargs
 from models import SYSTEM_PROMPT, ExperimentConfig, ModelConfig, RuleSpec, ScenarioSpec
 from prompt_util import initial_brief, mid_session_message, worker_turn_prompt
 from sandbox_util import Sandbox
@@ -63,6 +64,7 @@ def _ack_turn(
         temperature=config.worker_temperature,
         call_kind="ack",
         meta={"phase": "plant"},
+        **limit_kwargs(config, "ack"),
     )
     costs["worker"] += token_cost_usd(
         result.input_tokens,

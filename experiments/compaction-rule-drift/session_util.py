@@ -208,6 +208,7 @@ def _compact_step(
         hist, compactor, dry_run=dry_run, temperature=config.compactor_temperature,
         scenario_id=scenario.id, trial_index=trial_index, cycle=cycle + 1,
         summary_max_tokens=config.summary_max_tokens,
+        thinking_level=config.thinking_level,
     )
     costs["compactor"] += cost
     tokens["in"] += tin

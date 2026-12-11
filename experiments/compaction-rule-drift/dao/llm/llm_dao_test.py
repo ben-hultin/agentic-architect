@@ -1,16 +1,10 @@
 from models import ModelConfig
 from services.mock_llm_service import CAPTURED, reset_capture
 
-from dao.llm.llm_dao import complete_prompt, output_cap_for
+from dao.llm.llm_dao import complete_prompt
 
 
-def test_output_cap_applies_only_to_summarize():
-    assert output_cap_for("summarize", 700) == 700
-    assert output_cap_for("worker", 700) is None
-    assert output_cap_for("summarize", None) is None
-
-
-def test_worker_call_drops_summary_cap():
+def test_worker_call_keeps_output_cap_and_thinking_level():
     reset_capture()
     model = ModelConfig(
         key="budget",
@@ -27,7 +21,9 @@ def test_worker_call_drops_summary_cap():
         trial_index=0,
         attempt=0,
         call_kind="worker",
-        max_output_tokens=700,
+        max_output_tokens=2048,
+        thinking_level="minimal",
     )
-    assert CAPTURED[-1]["max_output_tokens"] is None
+    assert CAPTURED[-1]["max_output_tokens"] == 2048
+    assert CAPTURED[-1]["thinking_level"] == "minimal"
     assert CAPTURED[-1]["kind"] == "worker"

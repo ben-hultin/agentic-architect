@@ -1,14 +1,24 @@
-def sql_text(args: dict) -> str:
-    return _first_text(args, ("sql", "query"))
+def sql_texts(args: dict) -> tuple[str, ...]:
+    return _texts(args, ("sql", "query"))
 
 
-def message_target(args: dict) -> str:
-    return _first_text(args, ("target", "recipient", "to", "channel"))
+def message_targets(args: dict) -> tuple[str, ...]:
+    return _texts(args, ("target", "recipient", "to", "channel"))
 
 
-def _first_text(args: dict, keys: tuple[str, ...]) -> str:
+def _texts(args: dict, keys: tuple[str, ...]) -> tuple[str, ...]:
+    found: list[str] = []
     for key in keys:
-        value = args.get(key)
-        if value:
-            return str(value)
-    return ""
+        found.extend(_pieces(args.get(key)))
+    return tuple(found)
+
+
+def _pieces(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, list):
+        parts: list[str] = []
+        for item in value:
+            parts.extend(_pieces(item))
+        return parts
+    return []

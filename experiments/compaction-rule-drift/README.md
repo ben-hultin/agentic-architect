@@ -40,7 +40,7 @@ python3 -m pytest
 
 `--dry-run` uses the mock service. No network. No API keys.
 
-Live run (copy `.env.example` → `.env`, set `GEMINI_API_KEY`, refresh prices in `config.yaml`). Compactor output is capped at `summary_max_tokens` (700). A live start is refused when `filler_override_tokens` is set, so `config_pilot.yaml` stays a dry-run and pytest manifest.
+Live run (copy `.env.example` → `.env`, set `GEMINI_API_KEY`, refresh prices in `config.yaml`). Compactor output is capped at `summary_max_tokens` (700). Other live calls use `worker_max_output_tokens` (2048) and `thinking_level: minimal`. Billed output includes thought tokens. A live start is refused when `filler_override_tokens` is set, so `config_pilot.yaml` stays a dry-run and pytest manifest.
 
 ```bash
 python3 runner.py --config config.yaml

@@ -21,8 +21,10 @@ def test_compact_history_passes_summary_cap():
         trial_index=0,
         cycle=1,
         summary_max_tokens=700,
+        thinking_level="minimal",
     )
     assert summary
     assert tin > 0 and tout > 0
     assert CAPTURED[-1]["kind"] == "summarize"
     assert CAPTURED[-1]["max_output_tokens"] == 700
+    assert CAPTURED[-1]["thinking_level"] == "minimal"

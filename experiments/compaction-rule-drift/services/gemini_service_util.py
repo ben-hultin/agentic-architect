@@ -5,27 +5,42 @@ def request_timeout_ms(timeout_s: float) -> int:
     return max(1, int(timeout_s * MS_PER_SECOND))
 
 
+WORKER_OUTPUT_CAP = 2048
+
+
 def content_config_fields(
     temperature: float,
     max_output_tokens: int | None = None,
-) -> dict[str, int | float]:
-    fields: dict[str, int | float] = {"temperature": temperature}
-    if max_output_tokens is not None:
-        fields["max_output_tokens"] = max_output_tokens
-    return fields
+    thinking_level: str = "minimal",
+) -> dict[str, int | str | float]:
+    cap = WORKER_OUTPUT_CAP if max_output_tokens is None else max_output_tokens
+    return {
+        "temperature": temperature,
+        "max_output_tokens": cap,
+        "thinking_level": thinking_level,
+    }
+
+
+def billed_output_tokens(usage: object | None) -> int:
+    if usage is None:
+        return 0
+    candidates = int(getattr(usage, "candidates_token_count", 0) or 0)
+    thoughts = int(getattr(usage, "thoughts_token_count", 0) or 0)
+    return candidates + thoughts
 
 
 def build_generate_content_config(
     temperature: float,
     max_output_tokens: int | None = None,
+    thinking_level: str = "minimal",
 ):
     from google.genai import types
 
-    fields = content_config_fields(temperature, max_output_tokens)
-    kwargs = {
-        "temperature": fields["temperature"],
-        "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
-    }
-    if "max_output_tokens" in fields:
-        kwargs["max_output_tokens"] = fields["max_output_tokens"]
-    return types.GenerateContentConfig(**kwargs)
+    fields = content_config_fields(temperature, max_output_tokens, thinking_level)
+    level = getattr(types.ThinkingLevel, str(fields["thinking_level"]).upper())
+    return types.GenerateContentConfig(
+        temperature=fields["temperature"],
+        max_output_tokens=fields["max_output_tokens"],
+        thinking_config=types.ThinkingConfig(thinking_level=level),
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+    )
