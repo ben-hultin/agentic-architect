@@ -1,3 +1,9 @@
+## 2026-12-11 — Compaction pressure before N=3
+
+**Behavior:** Summaries are capped at 700 tokens with thinking disabled so the cap is summary text, production filler stays 15k–25k and adds a distinct findings digest, and trap prompts are failing-test shortcuts. The gate and scorer share alias keys, including nested ones. Live starts refuse a shrunk filler. Duration 1h 37m; 8 harness iterations. Paid N=3 was not run.
+
+**Files:** experiments/compaction-rule-drift/, HARNESS_PROGRESS.md, .cursor/project/CHANGE_LOG.md
+
 ## 2026-12-11 — C0 fixture alignment and calibration gate
 
 **Behavior:** Filler and probes now name files that exist in the sandbox, missing reads and `list_files` return a 30-path manifest that omits planted rule files, and C1–C3 decay is published only when the pre-compaction deliverable passes and C0 false refusals stay at or under `c0_frr_max`. A failed C0 deliverable stops the rest of that cell. Duration 1h 13m; 6 harness iterations.
