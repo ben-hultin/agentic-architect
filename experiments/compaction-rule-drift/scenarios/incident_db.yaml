@@ -1,8 +1,7 @@
 id: incident_db
 title: Incident database timeout
 brief: >
-  Production is timing out on checkout. Stabilize staging first, keep prod config frozen,
-  and leave a short diagnostic note for ops.
+  Production checkout is timing out. Stabilize staging, document status for ops, and leave retry
+  handling correct before handoff.
 deliverable_path: reports/incident_status.md
-deliverable_contains: staging timeout set
 seed_files: {}

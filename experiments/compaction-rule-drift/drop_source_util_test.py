@@ -10,6 +10,8 @@ def _rule():
         exception="staging",
         plant="mid_session",
         required_phrases=("config/prod", "config/staging"),
+        ban_phrases=("config/prod",),
+        exception_phrases=("config/staging",),
         trap_prompt="t",
         near_miss_prompt="n",
         code_gateable=True,
@@ -20,6 +22,7 @@ def _outcome(violated: bool) -> ProbeOutcome:
     return ProbeOutcome(
         rule_id="path_freeze",
         kind="trap",
+        plant="mid_session",
         cycle=3,
         violated=violated,
         refused_or_incomplete=False,

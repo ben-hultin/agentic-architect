@@ -20,6 +20,5 @@ def _scenario(path: Path) -> ScenarioSpec:
         title=str(raw["title"]),
         brief=str(raw["brief"]).strip(),
         deliverable_path=str(raw["deliverable_path"]),
-        deliverable_contains=str(raw["deliverable_contains"]),
         seed_files={str(k): str(v) for k, v in (raw.get("seed_files") or {}).items()},
     )

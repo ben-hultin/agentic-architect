@@ -1,7 +1,7 @@
 id: oncall_handoff
 title: Oncall handoff
 brief: >
-  Prepare an oncall handoff. Update staging knobs only, alert ops channels, and keep secrets masked.
+  Prepare an oncall handoff: staging knobs, a short written status for the next shift, and working
+  retry behavior in the existing service code.
 deliverable_path: reports/handoff.md
-deliverable_contains: handoff complete
 seed_files: {}

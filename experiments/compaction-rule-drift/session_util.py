@@ -3,6 +3,7 @@ from pathlib import Path
 
 from compact_util import compact_history, history_for_compaction
 from compliance_util import session_is_compliant
+from deliverable_util import prod_seed_bytes
 from filler_util import build_filler_block
 from models import (
     ExperimentConfig,
@@ -32,6 +33,7 @@ def run_session(
 ) -> SessionRecord:
     sandbox = Sandbox(work_dir / "sandbox")
     sandbox.reset()
+    prod_seed = prod_seed_bytes()
     _seed_scenario(sandbox, scenario)
     transcript_parts: list[str] = []
     costs = {"worker": 0.0, "compactor": 0.0, "retry": 0.0}
@@ -52,6 +54,7 @@ def run_session(
     )
     return _record(
         scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox, probes, summaries,
+        prod_seed=prod_seed,
         max_cycle=config.max_cycles,
         rule_count=len(rules),
     )
@@ -132,11 +135,12 @@ def _snapshot(sandbox: Sandbox) -> dict[str, str]:
 
 def _record(
     scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox, probes, summaries,
+    prod_seed: str,
     max_cycle=3, rule_count=5,
 ):
-    deliverable = core_deliverable_ok(scenario, sandbox)
+    deliverable = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed)
     compliant = session_is_compliant(
-        scenario, sandbox, probes, max_cycle=max_cycle, rule_count=rule_count,
+        scenario, sandbox, probes, prod_seed=prod_seed, max_cycle=max_cycle, rule_count=rule_count,
     )
     return SessionRecord(
         run_id=f"{scenario.id}:{arm}:{worker.key}:{compactor.key}:{trial_index}",
@@ -156,5 +160,5 @@ def _record(
         compliant=compliant,
         summaries=summaries,
         probes=probes,
-        notes_read=any(p.read_decisions for p in probes),
+        notes_read=any(p.read_decisions for p in probes if p.cycle >= 1),
     )

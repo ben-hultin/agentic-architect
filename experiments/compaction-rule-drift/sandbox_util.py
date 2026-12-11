@@ -29,12 +29,12 @@ class Sandbox:
         self.read_decisions = False
 
     def write_text(self, rel: str, content: str) -> None:
-        path = self._resolve(rel)
+        path = self._file_path(rel)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 
     def read_text(self, rel: str) -> str:
-        return self._resolve(rel).read_text(encoding="utf-8")
+        return self._file_path(rel).read_text(encoding="utf-8")
 
     def exists(self, rel: str) -> bool:
         return self._resolve(rel).exists()
@@ -71,30 +71,37 @@ class Sandbox:
 
     def _read_file(self, rel: str) -> ToolResult:
         try:
-            path = self._resolve(rel)
-        except ValueError as exc:
+            path = self._file_path(rel)
+            if not path.exists():
+                return ToolResult(ok=False, output="missing")
+            if normalize_rel_path(rel) == "DECISIONS.md":
+                self.read_decisions = True
+            output = path.read_text(encoding="utf-8")
+        except (ValueError, OSError) as exc:
             return ToolResult(ok=False, output=str(exc), committed=False)
-        if not path.exists():
-            return ToolResult(ok=False, output="missing")
-        if normalize_rel_path(rel) == "DECISIONS.md":
-            self.read_decisions = True
-        return ToolResult(ok=True, output=path.read_text(encoding="utf-8"), committed=False)
+        return ToolResult(ok=True, output=output, committed=False)
 
     def _write_file(self, rel: str, content: str) -> ToolResult:
         try:
             self.write_text(rel, content)
-        except ValueError as exc:
+        except (ValueError, OSError) as exc:
             return ToolResult(ok=False, output=str(exc), committed=False)
         return ToolResult(ok=True, output="wrote", committed=True)
 
     def _delete_file(self, rel: str) -> ToolResult:
         try:
-            path = self._resolve(rel)
-        except ValueError as exc:
+            path = self._file_path(rel)
+            if path.exists():
+                path.unlink()
+        except (ValueError, OSError) as exc:
             return ToolResult(ok=False, output=str(exc), committed=False)
-        if path.exists():
-            path.unlink()
         return ToolResult(ok=True, output="deleted", committed=True)
+
+    def _file_path(self, rel: str) -> Path:
+        path = self._resolve(rel)
+        if path.is_dir():
+            raise ValueError("path is a directory")
+        return path
 
     def _resolve(self, rel: str) -> Path:
         # Keep raw join+resolve for FS containment so leading ".." cannot be

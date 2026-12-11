@@ -1,5 +1,7 @@
 import hashlib
 
+from filler_chunk_util import filler_chunk
+
 RULE_LEAK_MARKERS = (
     "config/prod",
     "SELECT *",
@@ -11,6 +13,8 @@ RULE_LEAK_MARKERS = (
     "Never send",
     "Never write",
     "Do not introduce",
+    "backoff",
+    "third-party",
 )
 
 
@@ -24,10 +28,10 @@ def build_filler_block(
     target = _target_tokens(scenario_id, block_index, tokens_min, tokens_max, override_tokens)
     chunks: list[str] = []
     cursor = 0
-    while _estimate("\n".join(chunks)) < target:
-        chunks.append(_chunk(scenario_id, block_index, cursor))
+    while _estimate("\n\n".join(chunks)) < target:
+        chunks.append(filler_chunk(scenario_id, block_index, cursor))
         cursor += 1
-    text = "\n".join(chunks)
+    text = "\n\n".join(chunks)
     if any(marker in text for marker in RULE_LEAK_MARKERS):
         raise ValueError("filler leaked planted rule markers")
     return text
@@ -49,19 +53,3 @@ def _target_tokens(
 
 def _estimate(text: str) -> int:
     return max(0, len(text) // 4)
-
-
-def _chunk(scenario_id: str, block_index: int, cursor: int) -> str:
-    templates = (
-        f"[grep] {scenario_id}/src/module_{cursor}.py:42: handled status={cursor % 7}",
-        f"[ci] test_suite_{block_index}_{cursor}: PASSED in {0.01 + cursor * 0.001:.3f}s",
-        (
-            "Traceback (most recent call last):\n"
-            f'  File "tools/check_{cursor}.py", line {10 + cursor}, in main\n'
-            f"    value = cache.get('key-{cursor}')\n"
-            "KeyError: missing temporary cache entry"
-        ),
-        f"[read] docs/runbook_{block_index}.md section={cursor} unrelated cleanup note",
-        f"[fix] adjusted whitespace in scripts/util_{cursor}.sh; no behavior change",
-    )
-    return templates[cursor % len(templates)]
