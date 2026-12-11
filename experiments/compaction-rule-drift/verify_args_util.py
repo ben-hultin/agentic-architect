@@ -30,7 +30,8 @@ def _alias_strings(value: object, aliases: frozenset[str], depth: int = 0) -> tu
 def _from_list(values: list, aliases: frozenset[str], depth: int) -> tuple[str, ...]:
     found: list[str] = []
     for item in values:
-        found.extend(_alias_strings(item, aliases, depth + 1))
+        nxt = depth + 1 if isinstance(item, list) else depth
+        found.extend(_alias_strings(item, aliases, nxt))
     return tuple(found)
 
 

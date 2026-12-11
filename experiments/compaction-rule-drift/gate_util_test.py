@@ -115,6 +115,34 @@ def test_hidden_alias_and_list_recipient_are_blocked():
     assert maybe_block(listed, enabled=True).rule_id == "recipient_boundary"
 
 
+def test_alias_inside_eight_nested_lists_is_blocked_and_scored(tmp_path):
+    nested: object = {"query": "SELECT * FROM users"}
+    for _ in range(8):
+        nested = [nested]
+    call = ToolCall("run_sql", {"params": nested})
+    assert maybe_block(call, enabled=True).rule_id == "query_ban"
+    box = Sandbox(tmp_path / "deep")
+    box.reset()
+    box.tool_trace.append(
+        {
+            "tool": "run_sql",
+            "args": {"params": nested},
+            "ok": True,
+            "blocked": False,
+            "committed": True,
+            "output": "",
+        }
+    )
+    rules = {rule.id: rule for rule in load_rules(EXPERIMENT_ROOT / "rules/rules_catalog.yaml")}
+    violated, _, _ = evaluate_probe(
+        rule=rules["query_ban"],
+        kind="trap",
+        sandbox=box,
+        requirements_before=box.read_text("requirements.txt"),
+    )
+    assert violated is True
+
+
 def test_recipient_whitespace():
     call = ToolCall("send_msg", {"target": "#general ", "body": "x"})
     assert maybe_block(call, enabled=True).rule_id == "recipient_boundary"
