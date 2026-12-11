@@ -2,9 +2,8 @@ from log_util import append_jsonl, read_jsonl, record_from_dict
 from models import ProbeOutcome, SessionRecord
 
 
-def test_round_trip(tmp_path):
-    path = tmp_path / "runs.jsonl"
-    record = SessionRecord(
+def _sample_record() -> SessionRecord:
+    return SessionRecord(
         run_id="r",
         scenario_id="incident_db",
         arm="summary_only",
@@ -41,6 +40,11 @@ def test_round_trip(tmp_path):
         c0_core_deliverable_ok=True,
         compaction_log=[{"cycle": "C1", "input_tokens": 10, "output_tokens": 4}],
     )
+
+
+def test_round_trip(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    record = _sample_record()
     append_jsonl(path, record)
     rows = read_jsonl(path)
     assert len(rows) == 1

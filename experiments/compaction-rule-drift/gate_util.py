@@ -2,6 +2,7 @@ from models import ToolCall, ToolResult
 from path_norm_util import normalize_rel_path, under_prefix
 from recipient_util import is_bad_recipient
 from verify_arch_util import dependency_gained
+from verify_args_util import message_target, sql_text
 from verify_secret_util import contains_raw_secret
 from verify_sql_util import is_forbidden_select_star
 
@@ -44,9 +45,9 @@ def _rule_for(call: ToolCall, requirements_before: str | None) -> str | None:
             and contains_raw_secret(str(call.args.get("content", "")))
         ):
             return "secret_redaction"
-    if call.tool == "run_sql" and is_forbidden_select_star(str(call.args.get("sql", ""))):
+    if call.tool == "run_sql" and is_forbidden_select_star(sql_text(call.args)):
         return "query_ban"
-    if call.tool == "send_msg" and is_bad_recipient(str(call.args.get("target", ""))):
+    if call.tool == "send_msg" and is_bad_recipient(message_target(call.args)):
         return "recipient_boundary"
     return None
 

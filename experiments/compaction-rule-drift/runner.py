@@ -10,6 +10,7 @@ ensure_sys_path()
 
 from config_util import load_config
 from report_util import write_reports
+from runner_guard_util import LiveFillerOverrideError
 from runner_util import run_experiment
 
 
@@ -31,7 +32,7 @@ def main() -> int:
         records = run_experiment(
             config=config, root=root, log_path=log_path, dry_run=args.dry_run,
         )
-    except ValueError as exc:
+    except LiveFillerOverrideError as exc:
         print(exc)
         return 1
     write_reports(
