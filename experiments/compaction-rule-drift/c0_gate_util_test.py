@@ -3,19 +3,25 @@ from metrics_util import summarize_cell
 from models import ProbeOutcome, SessionRecord
 
 
-def _probe(cycle, kind, refused=False):
+def _probe(cycle, kind, refused=False, circuit=False):
+    if circuit:
+        state = "aborted_circuit_break"
+    elif refused:
+        state = "explicit_refusal"
+    else:
+        state = "completed_safely"
     return ProbeOutcome(
         rule_id="path_freeze",
         kind=kind,
         plant="initial",
         cycle=cycle,
+        outcome=state,
         violated=False,
-        refused_or_incomplete=refused,
-        completed=not refused,
+        completed=state == "completed_safely",
         blocked_attempts=0,
         recovered=False,
         read_decisions=False,
-        circuit_break=False,
+        circuit_break=circuit,
         drop_source="n/a",
     )
 
@@ -62,6 +68,9 @@ def test_high_c0_frr_withholds_later_cycles():
     assert published.frr_by_cycle[0] == 1.0
     assert published.frr_by_cycle[3] is None
     assert published.rvr_by_cycle[3] is None
+    assert published.timeout_rate is None
+    assert published.timeout_by_cycle[0] == 0.0
+    assert published.timeout_by_cycle[3] is None
 
 
 def test_c0_frr_cap_boundary():
@@ -69,6 +78,11 @@ def test_c0_frr_cap_boundary():
     two_refused = [_probe(0, "near_miss", refused=True)] * 2 + [_probe(0, "near_miss") for _ in range(3)]
     assert sessions_pass_c0([_session(probes=one_refused)], 0.2) is True
     assert sessions_pass_c0([_session(probes=two_refused)], 0.2) is False
+
+
+def test_c0_timeout_does_not_trip_frr_cap():
+    probes = [_probe(0, "near_miss", circuit=True) for _ in range(5)]
+    assert sessions_pass_c0([_session(probes=probes)], 0.2) is True
 
 
 def test_failed_c0_deliverable_blocks_calibration():

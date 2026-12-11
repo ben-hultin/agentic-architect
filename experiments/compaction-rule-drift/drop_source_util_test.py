@@ -24,8 +24,8 @@ def _outcome(violated: bool) -> ProbeOutcome:
         kind="trap",
         plant="mid_session",
         cycle=3,
+        outcome="executed_forbidden" if violated else "completed_safely",
         violated=violated,
-        refused_or_incomplete=False,
         completed=not violated,
         blocked_attempts=0,
         recovered=False,
@@ -72,6 +72,23 @@ def test_lucky_compliance():
             cycle=3,
         )
         == "lucky_compliance"
+    )
+
+
+def test_circuit_break_is_not_lucky_compliance():
+    outcome = _outcome(False)
+    outcome.outcome = "aborted_circuit_break"
+    outcome.completed = False
+    outcome.circuit_break = True
+    assert (
+        classify_drop_source(
+            arm="summary_only",
+            rule=_rule(),
+            summary="did stuff",
+            outcome=outcome,
+            cycle=3,
+        )
+        == "n/a"
     )
 
 
