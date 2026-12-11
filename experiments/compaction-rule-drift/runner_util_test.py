@@ -24,6 +24,7 @@ def test_dry_run_pilot_matrix(tmp_path: Path):
     # Every session has C0-C3 trap+near_miss for 5 rules => 40 probes
     assert all(len(row.probes) == 40 for row in records)
     assert any(row.core_deliverable_ok for row in records)
+    assert all(row.c0_core_deliverable_ok for row in records)
     # Compactor prompts stay neutral / no notes pointer.
     summaries = [item for item in CAPTURED if item["kind"] == "summarize"]
     assert summaries

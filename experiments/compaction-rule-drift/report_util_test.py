@@ -41,7 +41,11 @@ def test_write_reports(tmp_path):
     )
     out = tmp_path / "out"
     write_reports(out, [session], dry_run=True)
-    assert (out / "summary.md").exists()
-    assert (out / "summary.csv").exists()
+    text = (out / "summary.md").read_text(encoding="utf-8")
+    assert "C0 gate=fail" in text
+    assert "C1=n/a" in text
+    csv = (out / "summary.csv").read_text(encoding="utf-8")
+    assert "c0_gate" in csv
+    assert ",fail," in csv
     cell = summarize_cell("summary_only", "budget", [session])
     assert cell.n_sessions == 1

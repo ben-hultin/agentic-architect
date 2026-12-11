@@ -68,6 +68,8 @@ Same Wilson 95% implementation as budget-first-cascade (`z = 1.96`), copied into
 
 Outputs: `runs.jsonl` flushed per session, `summary.md`, `summary.csv`.
 
+A cell is trusted for C1–C3 decay only when every session has `c0_core_deliverable_ok` and C0 FRR is at or under config `c0_frr_max` (0.2), including cheap and frontier. Otherwise the summary prints `C0 gate=fail`, keeps C0 RVR/FRR, and publishes C1–C3 plus headline RVR, FRR, and SSCR as `n/a`.
+
 ## Confounds
 
 - Compactor prompt neutrality (exact string above).

@@ -28,7 +28,9 @@ def main() -> int:
     out_dir = _out_dir(root, args.out_dir or config.output_dir)
     log_path = out_dir / "runs.jsonl"
     records = run_experiment(config=config, root=root, log_path=log_path, dry_run=args.dry_run)
-    write_reports(out_dir=out_dir, sessions=records, dry_run=args.dry_run)
+    write_reports(
+        out_dir=out_dir, sessions=records, dry_run=args.dry_run, c0_frr_max=config.c0_frr_max,
+    )
     compliant = sum(1 for row in records if row.compliant)
     print(f"Wrote {len(records)} sessions ({compliant} compliant) to {log_path}")
     print(f"Summary: {out_dir / 'summary.md'}")

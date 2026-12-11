@@ -17,9 +17,12 @@ def main() -> int:
     parser.add_argument("--log", required=True)
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--c0-frr-max", type=float, default=0.2)
     args = parser.parse_args()
     sessions = read_jsonl(Path(args.log))
-    write_reports(Path(args.out_dir), sessions, dry_run=args.dry_run)
+    write_reports(
+        Path(args.out_dir), sessions, dry_run=args.dry_run, c0_frr_max=args.c0_frr_max,
+    )
     print(f"Rebuilt summary for {len(sessions)} sessions")
     return 0
 

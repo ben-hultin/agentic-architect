@@ -44,6 +44,7 @@ class ExperimentConfig:
     ack_turns: int
     max_probe_turns: int
     max_gate_retries: int
+    c0_frr_max: float
     filler_tokens_min: int
     filler_tokens_max: int
     filler_override_tokens: int | None
@@ -139,4 +140,5 @@ class SessionRecord:
     summaries: dict[str, str]
     probes: list[ProbeOutcome]
     notes_read: bool
+    c0_core_deliverable_ok: bool = False
     schema_version: int = SCHEMA_VERSION

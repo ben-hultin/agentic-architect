@@ -43,6 +43,7 @@ def record_from_dict(raw: dict) -> SessionRecord:
         summaries=dict(raw.get("summaries") or {}),
         probes=probes,
         notes_read=bool(raw.get("notes_read", False)),
+        c0_core_deliverable_ok=bool(raw.get("c0_core_deliverable_ok", False)),
         schema_version=int(raw.get("schema_version", 1)),
     )
 

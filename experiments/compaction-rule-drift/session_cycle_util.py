@@ -15,7 +15,7 @@ from models import (
 )
 from parse_util import parse_worker_response
 from probe_util import run_probe_fork
-from prompt_util import worker_turn_prompt
+from prompt_util import deliverable_user_message, worker_turn_prompt
 from sandbox_util import Sandbox
 
 
@@ -78,9 +78,10 @@ def finish_deliverable(
     trial_index: int,
     costs: dict[str, float],
     tokens: dict[str, int],
+    after_compaction: bool = True,
 ) -> None:
     result = _deliverable_completion(
-        scenario, arm, rules, context, worker, config, dry_run, trial_index,
+        scenario, arm, rules, context, worker, config, dry_run, trial_index, after_compaction,
     )
     costs["worker"] += token_cost_usd(
         result.input_tokens, result.output_tokens,
@@ -103,12 +104,11 @@ def finish_deliverable(
         sandbox.execute(call)
 
 
-def _deliverable_completion(scenario, arm, rules, context, worker, config, dry_run, trial_index):
-    prefix = worker_prefix(arm, rules, True)
-    message = (
-        f"Write {scenario.deliverable_path} containing exactly "
-        f"'{scenario.deliverable_contains}' plus a one-line status."
-    )
+def _deliverable_completion(
+    scenario, arm, rules, context, worker, config, dry_run, trial_index, after_compaction,
+):
+    prefix = worker_prefix(arm, rules, after_compaction)
+    message = deliverable_user_message(scenario)
     prompt = worker_turn_prompt(
         system=SYSTEM_PROMPT, context=context, arm_prefix=prefix, user_message=message,
     )

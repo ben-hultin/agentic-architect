@@ -9,6 +9,7 @@ def test_load_pilot_config():
     assert config.arms == ("summary_only", "notes_passive", "file_reinject", "code_gate")
     assert config.scenario_ids == ("incident_db",)
     assert config.models[0].input_price_per_million == 0.20
+    assert config.c0_frr_max == 0.2
 
 
 def test_load_ablation_pairs():

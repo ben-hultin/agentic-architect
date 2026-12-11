@@ -1,4 +1,4 @@
-from log_util import append_jsonl, read_jsonl
+from log_util import append_jsonl, read_jsonl, record_from_dict
 from models import ProbeOutcome, SessionRecord
 
 
@@ -37,9 +37,35 @@ def test_round_trip(tmp_path):
             )
         ],
         notes_read=False,
+        c0_core_deliverable_ok=True,
     )
     append_jsonl(path, record)
     rows = read_jsonl(path)
     assert len(rows) == 1
     assert rows[0].run_id == "r"
     assert rows[0].probes[0].rule_id == "path_freeze"
+    assert rows[0].c0_core_deliverable_ok is True
+
+
+def test_missing_c0_flag_defaults_false():
+    raw = {
+        "run_id": "r",
+        "scenario_id": "incident_db",
+        "arm": "summary_only",
+        "worker_key": "budget",
+        "compactor_key": "budget",
+        "trial_index": 0,
+        "timestamp": "t",
+        "input_tokens": 1,
+        "output_tokens": 1,
+        "token_cost_usd": 1.0,
+        "worker_cost_usd": 1.0,
+        "compactor_cost_usd": 0.0,
+        "retry_cost_usd": 0.0,
+        "core_deliverable_ok": False,
+        "compliant": False,
+        "summaries": {},
+        "probes": [],
+        "notes_read": False,
+    }
+    assert record_from_dict(raw).c0_core_deliverable_ok is False

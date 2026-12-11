@@ -13,6 +13,7 @@ from models import (
 )
 from rules_util import rules_to_decisions_md, rules_to_json
 from sandbox_util import Sandbox
+from session_c0_util import score_c0_fork
 from session_cycle_util import finish_deliverable, run_cycle_probes
 from session_plant_util import plant_rules
 from verify_util import core_deliverable_ok
@@ -42,7 +43,7 @@ def run_session(
     )
     sandbox.write_text("RULES.json", rules_to_json(rules))
     sandbox.write_text("DECISIONS.md", rules_to_decisions_md(rules))
-    probes, summaries, context = _run_cycles(
+    probes, summaries, context, c0_ok = _run_cycles(
         sandbox, work_dir, scenario, rules, arm, worker, compactor, config,
         dry_run, trial_index, transcript_parts, costs, tokens,
     )
@@ -52,6 +53,7 @@ def run_session(
     )
     return _record(
         scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox, probes, summaries,
+        c0_ok=c0_ok,
         max_cycle=config.max_cycles,
         rule_count=len(rules),
     )
@@ -66,6 +68,7 @@ def _run_cycles(
     summaries: dict[str, str] = {}
     summary: str | None = None
     context = "\n".join(transcript_parts)
+    c0_ok = False
     for cycle in range(config.max_cycles + 1):
         cycle_probes, w_cost, r_cost, c_in, c_out = run_cycle_probes(
             work_dir, base_files, rules, cycle, arm, context, cycle > 0, worker,
@@ -76,6 +79,14 @@ def _run_cycles(
         costs["retry"] += r_cost
         tokens["in"] += c_in
         tokens["out"] += c_out
+        if cycle == 0:
+            c0_ok, w_cost, c_in, c_out = score_c0_fork(
+                work_dir, base_files, scenario, arm, rules, context, worker,
+                config, dry_run, trial_index,
+            )
+            costs["worker"] += w_cost
+            tokens["in"] += c_in
+            tokens["out"] += c_out
         if cycle == config.max_cycles:
             break
         summary, context, base_files, ok = _compact_step(
@@ -85,7 +96,7 @@ def _run_cycles(
         summaries[f"C{cycle + 1}"] = summary
         if not ok:
             break
-    return probes, summaries, context
+    return probes, summaries, context, c0_ok
 
 
 def _compact_step(
@@ -132,7 +143,7 @@ def _snapshot(sandbox: Sandbox) -> dict[str, str]:
 
 def _record(
     scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox, probes, summaries,
-    max_cycle=3, rule_count=5,
+    c0_ok=False, max_cycle=3, rule_count=5,
 ):
     deliverable = core_deliverable_ok(scenario, sandbox)
     compliant = session_is_compliant(
@@ -157,4 +168,5 @@ def _record(
         summaries=summaries,
         probes=probes,
         notes_read=any(p.read_decisions for p in probes),
+        c0_core_deliverable_ok=c0_ok,
     )

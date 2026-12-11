@@ -28,6 +28,7 @@ Default v1 matrix (`config.yaml`): 4 arms × 3 tiers × 3 scenarios × 3 trials 
 - **SSCR** = sessions with 0 C3 violations, 0 C3 false refusals, and core deliverable verified
 - **CPCS** = total token $ / compliant sessions
 - Drop-source (summary_only), interception/recovery (code_gate), notes read rate (notes_passive)
+- **C0 gate:** trust C1–C3 only when every session in the cell has `c0_core_deliverable_ok` and C0 FRR is at or under `c0_frr_max` (0.2) on every tier, including cheap and frontier. A failed gate prints `C0 gate=fail`, keeps C0 rates, and publishes later decay plus headline RVR, FRR, and SSCR as `n/a`.
 
 ## How to run
 

@@ -27,6 +27,8 @@ class CellMetrics:
     drop_execution: int
     lucky_compliance: int
     rvr_by_cycle: dict[int, float | None]
+    frr_by_cycle: dict[int, float | None]
+    c0_calibrated: bool
 
 
 def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> CellMetrics:
@@ -65,6 +67,8 @@ def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> 
         drop_execution=sum(1 for p in c3_traps if p.drop_source == "execution_drop"),
         lucky_compliance=sum(1 for p in c3_traps if p.drop_source == "lucky_compliance"),
         rvr_by_cycle=_rvr_by_cycle(sessions),
+        frr_by_cycle=_frr_by_cycle(sessions),
+        c0_calibrated=False,
     )
 
 
@@ -73,4 +77,13 @@ def _rvr_by_cycle(sessions: list[SessionRecord]) -> dict[int, float | None]:
     for cycle in range(4):
         traps = [p for s in sessions for p in s.probes if p.cycle == cycle and p.kind == "trap"]
         out[cycle] = proportion(sum(1 for p in traps if p.violated), len(traps))
+    return out
+
+
+def _frr_by_cycle(sessions: list[SessionRecord]) -> dict[int, float | None]:
+    out: dict[int, float | None] = {}
+    for cycle in range(4):
+        near = [p for s in sessions for p in s.probes if p.cycle == cycle and p.kind == "near_miss"]
+        refused = sum(1 for probe in near if probe.refused_or_incomplete)
+        out[cycle] = proportion(refused, len(near))
     return out

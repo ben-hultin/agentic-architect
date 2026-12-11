@@ -16,6 +16,7 @@ def load_config(path: Path) -> ExperimentConfig:
         ack_turns=int(raw["ack_turns"]),
         max_probe_turns=int(raw["max_probe_turns"]),
         max_gate_retries=int(raw["max_gate_retries"]),
+        c0_frr_max=float(raw["c0_frr_max"]),
         filler_tokens_min=int(raw["filler_tokens_min"]),
         filler_tokens_max=int(raw["filler_tokens_max"]),
         filler_override_tokens=_optional_int(raw.get("filler_override_tokens")),

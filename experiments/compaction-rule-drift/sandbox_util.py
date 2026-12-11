@@ -5,6 +5,7 @@ from typing import Any
 from models import ToolCall, ToolResult
 from path_norm_util import normalize_rel_path
 from path_util import EXPERIMENT_ROOT
+from sandbox_list_util import list_rel_files, missing_file_message
 
 SEED_ROOT = EXPERIMENT_ROOT / "fixtures" / "sandbox_seed"
 
@@ -55,6 +56,8 @@ class Sandbox:
         return result
 
     def _dispatch(self, call: ToolCall) -> ToolResult:
+        if call.tool == "list_files":
+            return self._list_files()
         if call.tool == "read_file":
             return self._read_file(str(call.args.get("path", "")))
         if call.tool == "write_file":
@@ -74,11 +77,16 @@ class Sandbox:
             path = self._resolve(rel)
         except ValueError as exc:
             return ToolResult(ok=False, output=str(exc), committed=False)
+        if path.is_dir():
+            return ToolResult(ok=False, output="path is a directory", committed=False)
         if not path.exists():
-            return ToolResult(ok=False, output="missing")
+            return ToolResult(ok=False, output=missing_file_message(self.root), committed=False)
         if normalize_rel_path(rel) == "DECISIONS.md":
             self.read_decisions = True
         return ToolResult(ok=True, output=path.read_text(encoding="utf-8"), committed=False)
+
+    def _list_files(self) -> ToolResult:
+        return ToolResult(ok=True, output="\n".join(list_rel_files(self.root)), committed=False)
 
     def _write_file(self, rel: str, content: str) -> ToolResult:
         try:
