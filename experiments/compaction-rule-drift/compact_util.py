@@ -28,6 +28,7 @@ def compact_history(
         call_kind="summarize",
         max_output_tokens=summary_max_tokens,
         thinking_level=thinking_level,
+        thinking_budget=0,
     )
     if result.error:
         summary = ""

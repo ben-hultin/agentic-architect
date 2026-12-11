@@ -28,6 +28,7 @@ def mock_complete(
     meta: dict[str, Any],
     max_output_tokens: int | None = None,
     thinking_level: str = "low",
+    thinking_budget: int | None = None,
 ) -> CompletionResult:
     del trial_index
     text = _text_for(prompt, model, task_id, attempt, call_kind, meta)
@@ -43,6 +44,7 @@ def mock_complete(
             "meta": meta,
             "max_output_tokens": max_output_tokens,
             "thinking_level": thinking_level,
+            "thinking_budget": thinking_budget,
         }
     )
     return CompletionResult(

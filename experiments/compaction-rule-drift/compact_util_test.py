@@ -28,3 +28,4 @@ def test_compact_history_passes_summary_cap():
     assert CAPTURED[-1]["kind"] == "summarize"
     assert CAPTURED[-1]["max_output_tokens"] == 700
     assert CAPTURED[-1]["thinking_level"] == "low"
+    assert CAPTURED[-1]["thinking_budget"] == 0

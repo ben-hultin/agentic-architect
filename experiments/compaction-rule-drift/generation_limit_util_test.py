@@ -7,6 +7,9 @@ def test_summarize_and_worker_caps_come_from_config():
     config = load_config(EXPERIMENT_ROOT / "config_pilot.yaml")
     summary = limit_kwargs(config, "summarize")
     worker = limit_kwargs(config, "worker")
-    assert summary == {"max_output_tokens": 700, "thinking_level": "low"}
-    assert worker == {"max_output_tokens": 2048, "thinking_level": "low"}
+    assert summary["max_output_tokens"] == 700
+    assert summary["thinking_budget"] == 0
+    assert worker["max_output_tokens"] == 2048
+    assert worker["thinking_level"] == "low"
+    assert worker["thinking_budget"] is None
     assert config.worker_max_output_tokens == 2048

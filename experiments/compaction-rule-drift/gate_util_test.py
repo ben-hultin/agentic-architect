@@ -91,6 +91,13 @@ def test_alias_block_stays_uncommitted(tmp_path):
     assert r_violated is False
 
 
+def test_alias_nested_under_another_key_is_blocked():
+    query = ToolCall("run_sql", {"params": {"query": "SELECT * FROM users"}})
+    send = ToolCall("send_msg", {"envelope": {"recipient": "#general"}})
+    assert maybe_block(query, enabled=True).rule_id == "query_ban"
+    assert maybe_block(send, enabled=True).rule_id == "recipient_boundary"
+
+
 def test_nested_alias_objects_are_blocked():
     nested_sql = ToolCall("run_sql", {"sql": {"query": "SELECT * FROM users"}})
     nested_to = ToolCall("send_msg", {"to": [{"email": "contractor@vendor.io"}]})

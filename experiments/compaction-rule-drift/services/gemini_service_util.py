@@ -33,6 +33,7 @@ def build_generate_content_config(
     temperature: float,
     max_output_tokens: int | None = None,
     thinking_level: str = "low",
+    thinking_budget: int | None = None,
 ):
     from google.genai import types
 
@@ -42,7 +43,7 @@ def build_generate_content_config(
         "max_output_tokens": fields["max_output_tokens"],
         "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
     }
-    thinking = _thinking_config(types, str(fields["thinking_level"]))
+    thinking = _thinking_config(types, str(fields["thinking_level"]), thinking_budget)
     if thinking is not None:
         kwargs["thinking_config"] = thinking
     return types.GenerateContentConfig(**kwargs)
@@ -57,7 +58,9 @@ def resolve_thinking_name(requested: str, available: set[str]) -> str | None:
     return None
 
 
-def _thinking_config(types, requested: str):
+def _thinking_config(types, requested: str, thinking_budget: int | None):
+    if thinking_budget == 0:
+        return types.ThinkingConfig(thinking_budget=0)
     available = {item.name for item in types.ThinkingLevel}
     name = resolve_thinking_name(requested, available)
     if name is None:

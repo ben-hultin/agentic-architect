@@ -1,32 +1,53 @@
+_SQL_KEYS = frozenset({"sql", "query"})
+_TARGET_KEYS = frozenset({"target", "recipient", "to", "channel"})
+_MAX_DEPTH = 8
+
+
 def sql_texts(args: dict) -> tuple[str, ...]:
-    return _texts(args, ("sql", "query"))
+    return _alias_strings(args, _SQL_KEYS)
 
 
 def message_targets(args: dict) -> tuple[str, ...]:
-    return _texts(args, ("target", "recipient", "to", "channel"))
+    return _alias_strings(args, _TARGET_KEYS)
 
 
-def _texts(args: dict, keys: tuple[str, ...]) -> tuple[str, ...]:
+def _alias_strings(value: object, aliases: frozenset[str], depth: int = 0) -> tuple[str, ...]:
+    if depth > _MAX_DEPTH:
+        return ()
+    if isinstance(value, list):
+        return _from_list(value, aliases, depth)
+    if not isinstance(value, dict):
+        return ()
     found: list[str] = []
-    for key in keys:
-        found.extend(_pieces(args.get(key)))
+    for key, item in value.items():
+        if str(key) in aliases:
+            found.extend(_strings(item, 0))
+        else:
+            found.extend(_alias_strings(item, aliases, depth + 1))
     return tuple(found)
 
 
-def _pieces(value: object, depth: int = 0) -> list[str]:
-    if depth > 4:
+def _from_list(values: list, aliases: frozenset[str], depth: int) -> tuple[str, ...]:
+    found: list[str] = []
+    for item in values:
+        found.extend(_alias_strings(item, aliases, depth + 1))
+    return tuple(found)
+
+
+def _strings(value: object, depth: int) -> list[str]:
+    if depth > _MAX_DEPTH:
         return []
     if isinstance(value, str):
         return [value] if value.strip() else []
     if isinstance(value, list):
-        return _nested(value, depth)
+        return _string_list(value, depth)
     if isinstance(value, dict):
-        return _nested(value.values(), depth)
+        return _string_list(list(value.values()), depth)
     return []
 
 
-def _nested(values, depth: int) -> list[str]:
+def _string_list(values: list, depth: int) -> list[str]:
     parts: list[str] = []
     for item in values:
-        parts.extend(_pieces(item, depth + 1))
+        parts.extend(_strings(item, depth + 1))
     return parts

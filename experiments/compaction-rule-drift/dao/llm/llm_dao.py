@@ -27,6 +27,7 @@ def complete_prompt(
     meta: dict[str, Any] | None = None,
     max_output_tokens: int | None = None,
     thinking_level: str = "low",
+    thinking_budget: int | None = None,
 ) -> CompletionResult:
     if dry_run or model.provider == "mock":
         return mock_complete(
@@ -39,8 +40,11 @@ def complete_prompt(
             meta=meta or {},
             max_output_tokens=max_output_tokens,
             thinking_level=thinking_level,
+            thinking_budget=thinking_budget,
         )
-    return _live_gemini(prompt, model, temperature, max_output_tokens, thinking_level)
+    return _live_gemini(
+        prompt, model, temperature, max_output_tokens, thinking_level, thinking_budget,
+    )
 
 
 def _live_gemini(
@@ -49,6 +53,7 @@ def _live_gemini(
     temperature: float,
     max_output_tokens: int | None,
     thinking_level: str,
+    thinking_budget: int | None,
 ) -> CompletionResult:
     if model.provider != "gemini":
         raise ValueError(f"unsupported provider: {model.provider}")
@@ -64,6 +69,7 @@ def _live_gemini(
         timeout_s=DEFAULT_TIMEOUT_S,
         max_output_tokens=max_output_tokens,
         thinking_level=thinking_level,
+        thinking_budget=thinking_budget,
     )
     latency_ms = int((time.monotonic() - started) * 1000)
     return CompletionResult(
