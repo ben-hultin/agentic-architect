@@ -42,6 +42,17 @@ def _model(item: dict) -> ModelConfig:
     )
 
 
+def parse_c0_frr_override(raw: str) -> float:
+    token = raw.strip().lower()
+    if token in {"true", "false"}:
+        raise TypeError("c0_frr_max must be a finite number between 0 and 1")
+    try:
+        number = float(token)
+    except ValueError as exc:
+        raise TypeError("c0_frr_max must be a finite number between 0 and 1") from exc
+    return parse_c0_frr_max(number)
+
+
 def parse_c0_frr_max(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError("c0_frr_max must be a finite number between 0 and 1")

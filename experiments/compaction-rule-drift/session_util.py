@@ -39,9 +39,16 @@ def run_session(
 
 
 def close_open_sessions(opened: list[dict]) -> list[SessionRecord]:
-    if opened and all(item["c0_ok"] for item in opened):
-        return [finish_open_session(item) for item in opened]
-    return [halt_open_session(item) for item in opened]
+    return list(iter_closed_sessions(opened))
+
+
+def iter_closed_sessions(opened: list[dict]):
+    continuing = bool(opened) and all(item["c0_ok"] for item in opened)
+    for item in opened:
+        if continuing:
+            yield finish_open_session(item)
+        else:
+            yield halt_open_session(item)
 
 
 def open_c0_session(

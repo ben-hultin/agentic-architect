@@ -8,7 +8,7 @@ from path_util import ensure_sys_path
 
 ensure_sys_path()
 
-from config_util import load_config, parse_c0_frr_max
+from config_util import load_config, parse_c0_frr_override
 from log_util import read_jsonl
 from report_util import write_reports
 
@@ -33,13 +33,13 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--config", default="config.yaml")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--c0-frr-max", type=float, default=None)
+    parser.add_argument("--c0-frr-max", default=None)
     return parser
 
 
 def _frr_max(root: Path, args) -> float:
     if args.c0_frr_max is not None:
-        return parse_c0_frr_max(args.c0_frr_max)
+        return parse_c0_frr_override(str(args.c0_frr_max))
     return load_config(root / args.config).c0_frr_max
 
 

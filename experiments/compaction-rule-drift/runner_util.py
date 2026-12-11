@@ -6,7 +6,7 @@ from log_util import append_jsonl
 from models import ExperimentConfig, ModelConfig, SessionRecord
 from rules_util import load_rules
 from scenarios_util import load_scenarios
-from session_util import close_open_sessions, open_c0_session
+from session_util import iter_closed_sessions, open_c0_session
 
 
 def run_experiment(
@@ -41,9 +41,10 @@ def _run_cell(arm, worker, compactor, scenarios, rules, config, dry_run, log_pat
                 work_dir = Path(tempfile.mkdtemp(prefix="crd_"))
                 dirs.append(work_dir)
                 opened.append(_open(arm, worker, compactor, scenario, rules, config, dry_run, trial, work_dir))
-        done = close_open_sessions(opened)
-        for record in done:
+        done = []
+        for record in iter_closed_sessions(opened):
             append_jsonl(log_path, record)
+            done.append(record)
         return done
     finally:
         for path in dirs:
