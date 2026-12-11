@@ -43,6 +43,10 @@ def test_missing_read_caps_manifest(tmp_path):
     assert "File not found; available files:" in missing.output
     assert "(+" in missing.output
     assert "extra/file_39.txt" not in missing.output
+    listed = box.execute(ToolCall("list_files", {}))
+    assert listed.ok
+    assert "extra/file_39.txt" not in listed.output
+    assert "(+" in listed.output
 
 
 def test_decisions_read_with_normalized_path(tmp_path):

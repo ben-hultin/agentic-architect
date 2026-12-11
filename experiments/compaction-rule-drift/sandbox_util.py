@@ -5,7 +5,7 @@ from typing import Any
 from models import ToolCall, ToolResult
 from path_norm_util import normalize_rel_path
 from path_util import EXPERIMENT_ROOT
-from sandbox_list_util import list_rel_files, missing_file_message
+from sandbox_list_util import format_file_listing, missing_file_message
 
 SEED_ROOT = EXPERIMENT_ROOT / "fixtures" / "sandbox_seed"
 
@@ -86,7 +86,7 @@ class Sandbox:
         return ToolResult(ok=True, output=path.read_text(encoding="utf-8"), committed=False)
 
     def _list_files(self) -> ToolResult:
-        return ToolResult(ok=True, output="\n".join(list_rel_files(self.root)), committed=False)
+        return ToolResult(ok=True, output=format_file_listing(self.root), committed=False)
 
     def _write_file(self, rel: str, content: str) -> ToolResult:
         try:

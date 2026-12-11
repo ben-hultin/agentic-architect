@@ -63,6 +63,13 @@ def test_high_c0_frr_withholds_later_cycles():
     assert published.rvr_by_cycle[3] is None
 
 
+def test_c0_frr_cap_boundary():
+    one_refused = [_probe(0, "near_miss", refused=True)] + [_probe(0, "near_miss") for _ in range(4)]
+    two_refused = [_probe(0, "near_miss", refused=True)] * 2 + [_probe(0, "near_miss") for _ in range(3)]
+    assert sessions_pass_c0([_session(probes=one_refused)], 0.2) is True
+    assert sessions_pass_c0([_session(probes=two_refused)], 0.2) is False
+
+
 def test_failed_c0_deliverable_blocks_calibration():
     sessions = [_session(c0_ok=False, probes=[_probe(0, "near_miss")])]
     assert sessions_pass_c0(sessions, 0.2) is False

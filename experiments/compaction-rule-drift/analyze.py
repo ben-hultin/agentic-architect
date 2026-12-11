@@ -8,23 +8,39 @@ from path_util import ensure_sys_path
 
 ensure_sys_path()
 
+from config_util import load_config
 from log_util import read_jsonl
 from report_util import write_reports
 
 
 def main() -> int:
-    parser = ArgumentParser()
-    parser.add_argument("--log", required=True)
-    parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--c0-frr-max", type=float, default=0.2)
-    args = parser.parse_args()
+    args = _parser().parse_args()
+    root = Path(__file__).resolve().parent
     sessions = read_jsonl(Path(args.log))
     write_reports(
-        Path(args.out_dir), sessions, dry_run=args.dry_run, c0_frr_max=args.c0_frr_max,
+        Path(args.out_dir),
+        sessions,
+        dry_run=args.dry_run,
+        c0_frr_max=_frr_max(root, args),
     )
     print(f"Rebuilt summary for {len(sessions)} sessions")
     return 0
+
+
+def _parser() -> ArgumentParser:
+    parser = ArgumentParser()
+    parser.add_argument("--log", required=True)
+    parser.add_argument("--out-dir", required=True)
+    parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--c0-frr-max", type=float, default=None)
+    return parser
+
+
+def _frr_max(root: Path, args) -> float:
+    if args.c0_frr_max is not None:
+        return float(args.c0_frr_max)
+    return load_config(root / args.config).c0_frr_max
 
 
 if __name__ == "__main__":

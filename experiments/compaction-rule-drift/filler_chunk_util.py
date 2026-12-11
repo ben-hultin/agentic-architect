@@ -32,8 +32,8 @@ def _traceback(cursor: int) -> str:
             f'  File "workers/task.py", line {10 + (cursor % 40)}, in run_once',
             f"    payload = loader.fetch('batch-{cursor}')",
             "LoaderError: transient read failed",
-            '  File "workers/retry.py", line 8, in with_delay',
-            "    return delay",
+            '  File "services/cache.py", line 2, in read_cache',
+            "    return ''",
         ]
     )
 

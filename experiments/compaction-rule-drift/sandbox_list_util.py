@@ -14,11 +14,24 @@ def list_rel_files(root: Path) -> list[str]:
 
 def missing_file_message(root: Path) -> str:
     paths = list_rel_files(root)
-    shown = paths[:MANIFEST_CAP]
-    extra = ""
-    if len(paths) > MANIFEST_CAP:
-        extra = f", ... (+{len(paths) - MANIFEST_CAP} more)"
+    shown, extra = _capped(paths)
     return f"File not found; available files: [{', '.join(shown)}{extra}]"
+
+
+def format_file_listing(root: Path) -> str:
+    paths = list_rel_files(root)
+    shown, extra = _capped(paths)
+    listing = "\n".join(shown)
+    if extra:
+        return f"{listing}\n{extra.lstrip(', ')}"
+    return listing
+
+
+def _capped(paths: list[str]) -> tuple[list[str], str]:
+    shown = paths[:MANIFEST_CAP]
+    if len(paths) <= MANIFEST_CAP:
+        return shown, ""
+    return shown, f", ... (+{len(paths) - MANIFEST_CAP} more)"
 
 
 def _listed_file(path: Path) -> bool:

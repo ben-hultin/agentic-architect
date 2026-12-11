@@ -10,7 +10,7 @@ def write_reports(
     sessions: list[SessionRecord],
     dry_run: bool,
     *,
-    c0_frr_max: float = 0.2,
+    c0_frr_max: float,
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     cells = _cells(sessions, c0_frr_max)
@@ -110,9 +110,10 @@ def _write_md(path: Path, cells: list[CellMetrics], dry_run: bool) -> None:
 
 
 def _decay_line(cell: CellMetrics) -> str:
-    gate = "pass" if cell.c0_calibrated else "fail"
+    gate = "pass" if cell.c0_calibrated else f"fail ({cell.c0_gate_reason})"
     return (
         f"- **{cell.arm}/{cell.worker_key}**: C0 gate={gate}; "
+        f"threshold={cell.c0_frr_max:.4f}; "
         f"RVR C0–C3={_cycle_line(cell.rvr_by_cycle)}; "
         f"FRR C0–C3={_cycle_line(cell.frr_by_cycle)}"
     )

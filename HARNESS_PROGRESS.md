@@ -13,8 +13,8 @@
   - tests: `pytest` with `--cov-fail-under=80` (lines + functions)
   - build: `python3 -m compileall experiments/compaction-rule-drift`
 - plan_path: `.cursor/project/AGENTIC_PLAN.md`
-- models_token_paths: worker+compactor Gemini tiers (flash-lite / flash / hydrogen); filler 15k–25k tokens/block; extra C0 deliverable fork up to max_probe_turns on the same worker model; list_files manifest capped at 30 paths
-- iteration: 2
+- models_token_paths: worker+compactor Gemini tiers (flash-lite / flash / hydrogen); filler 15k–25k tokens/block; C0 deliverable fork is one worker completion on the pre-compaction transcript; list_files and missing-read manifests capped at 30 paths
+- iteration: 3
 - subagent_issues_total: 0
 - subagent_issues_by_severity: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
 - tokens_consumed: unknown
@@ -27,4 +27,8 @@
 
 ### Iteration 2
 - static: pass (`Terminal state reached.`)
-- subagents: pending
+- subagents: Critic fail (3 medium), Security pass, Bugbot no surviving finding, Finops pass (1 low), Governance fail (2 medium)
+- fixes: require c0_frr_max from config, stop filler from naming retry/backoff, withhold CPCS and arm rates on a failed gate, print the failing predicate and threshold, cap list_files
+
+### Iteration 3
+- static: pending

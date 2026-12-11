@@ -29,6 +29,8 @@ class CellMetrics:
     rvr_by_cycle: dict[int, float | None]
     frr_by_cycle: dict[int, float | None]
     c0_calibrated: bool
+    c0_gate_reason: str
+    c0_frr_max: float
 
 
 def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> CellMetrics:
@@ -69,6 +71,8 @@ def summarize_cell(arm: str, worker_key: str, sessions: list[SessionRecord]) -> 
         rvr_by_cycle=_rvr_by_cycle(sessions),
         frr_by_cycle=_frr_by_cycle(sessions),
         c0_calibrated=False,
+        c0_gate_reason="unmeasured",
+        c0_frr_max=0.0,
     )
 
 
