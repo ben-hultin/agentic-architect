@@ -8,7 +8,7 @@ from path_util import ensure_sys_path
 
 ensure_sys_path()
 
-from config_util import load_config
+from config_util import load_config, parse_c0_frr_max
 from log_util import read_jsonl
 from report_util import write_reports
 
@@ -39,7 +39,7 @@ def _parser() -> ArgumentParser:
 
 def _frr_max(root: Path, args) -> float:
     if args.c0_frr_max is not None:
-        return float(args.c0_frr_max)
+        return parse_c0_frr_max(args.c0_frr_max)
     return load_config(root / args.config).c0_frr_max
 
 

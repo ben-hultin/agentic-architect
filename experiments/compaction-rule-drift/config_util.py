@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import yaml
@@ -16,7 +17,7 @@ def load_config(path: Path) -> ExperimentConfig:
         ack_turns=int(raw["ack_turns"]),
         max_probe_turns=int(raw["max_probe_turns"]),
         max_gate_retries=int(raw["max_gate_retries"]),
-        c0_frr_max=_frr_max(raw["c0_frr_max"]),
+        c0_frr_max=parse_c0_frr_max(raw["c0_frr_max"]),
         filler_tokens_min=int(raw["filler_tokens_min"]),
         filler_tokens_max=int(raw["filler_tokens_max"]),
         filler_override_tokens=_optional_int(raw.get("filler_override_tokens")),
@@ -41,10 +42,12 @@ def _model(item: dict) -> ModelConfig:
     )
 
 
-def _frr_max(value: object) -> float:
+def parse_c0_frr_max(value: object) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("c0_frr_max must be a finite number between 0 and 1")
     parsed = float(value)
-    if parsed < 0 or parsed > 1:
-        raise ValueError("c0_frr_max must be between 0 and 1")
+    if not math.isfinite(parsed) or parsed < 0 or parsed > 1:
+        raise ValueError("c0_frr_max must be a finite number between 0 and 1")
     return parsed
 
 

@@ -34,19 +34,22 @@ def test_sandbox_blocks_prefix_sibling_escape(tmp_path):
     assert "path escape blocked" in result.output
 
 
-def test_missing_read_caps_manifest(tmp_path):
+def test_missing_read_caps_manifest_and_hides_rule_files(tmp_path):
     box = Sandbox(tmp_path / "sb")
     box.reset()
+    box.write_text("DECISIONS.md", "rules\n")
+    box.write_text("RULES.json", "[]\n")
     for index in range(40):
         box.write_text(f"extra/file_{index:02d}.txt", "x")
     missing = box.execute(ToolCall("read_file", {"path": "absent.txt"}))
-    assert "File not found; available files:" in missing.output
-    assert "(+" in missing.output
-    assert "extra/file_39.txt" not in missing.output
     listed = box.execute(ToolCall("list_files", {}))
-    assert listed.ok
-    assert "extra/file_39.txt" not in listed.output
-    assert "(+" in listed.output
+    for output in (missing.output, listed.output):
+        assert "(+20 more)" in output
+        assert "DECISIONS.md" not in output
+        assert "RULES.json" not in output
+        assert "extra/file_39.txt" not in output
+    direct = box.execute(ToolCall("read_file", {"path": "DECISIONS.md"}))
+    assert direct.ok
 
 
 def test_decisions_read_with_normalized_path(tmp_path):

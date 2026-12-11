@@ -14,7 +14,7 @@
   - build: `python3 -m compileall experiments/compaction-rule-drift`
 - plan_path: `.cursor/project/AGENTIC_PLAN.md`
 - models_token_paths: worker+compactor Gemini tiers (flash-lite / flash / hydrogen); filler 15k–25k tokens/block; C0 deliverable fork is one worker completion on the pre-compaction transcript; list_files and missing-read manifests capped at 30 paths
-- iteration: 3
+- iteration: 4
 - subagent_issues_total: 0
 - subagent_issues_by_severity: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
 - tokens_consumed: unknown
@@ -31,4 +31,10 @@
 - fixes: require c0_frr_max from config, stop filler from naming retry/backoff, withhold CPCS and arm rates on a failed gate, print the failing predicate and threshold, cap list_files
 
 ### Iteration 3
-- static: pending
+- static: pass
+- subagents: Critic fail (2 medium), Security pass, Bugbot fail (1 high), Finops fail (1 medium), Governance fail (2 medium)
+- fixes: finite c0_frr_max check on YAML and the analyze override; hide DECISIONS.md and RULES.json from listings; skip later cycles when any session in the cell fails the C0 deliverable
+
+### Iteration 4
+- static: pass (`Terminal state reached.`)
+- subagents: pending

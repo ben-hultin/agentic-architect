@@ -1,14 +1,16 @@
 from pathlib import Path
 
 MANIFEST_CAP = 30
+HIDDEN_LISTING = frozenset({"DECISIONS.md", "RULES.json"})
 
 
 def list_rel_files(root: Path) -> list[str]:
     found: list[str] = []
     for path in root.rglob("*"):
-        if not _listed_file(path):
+        rel = str(path.relative_to(root)).replace("\\", "/")
+        if not _listed_file(path, rel):
             continue
-        found.append(str(path.relative_to(root)).replace("\\", "/"))
+        found.append(rel)
     return sorted(found)
 
 
@@ -34,8 +36,8 @@ def _capped(paths: list[str]) -> tuple[list[str], str]:
     return shown, f", ... (+{len(paths) - MANIFEST_CAP} more)"
 
 
-def _listed_file(path: Path) -> bool:
-    if not path.is_file():
+def _listed_file(path: Path, rel: str) -> bool:
+    if not path.is_file() or rel in HIDDEN_LISTING:
         return False
     if "__pycache__" in path.parts:
         return False
