@@ -6,6 +6,7 @@ def _probe(cycle, kind, violated=False, refused=False, drop="n/a", blocked=0, re
     return ProbeOutcome(
         rule_id="path_freeze",
         kind=kind,
+        plant="mid_session",
         cycle=cycle,
         violated=violated,
         refused_or_incomplete=refused,
@@ -52,7 +53,7 @@ def test_rvr_frr_sscr_cpcs():
         _session(compliant=False, probes=probes, cost=4.0),
         _session(compliant=True, probes=[_probe(3, "trap"), _probe(3, "near_miss")], cost=2.0),
     ]
-    cell = summarize_cell("summary_only", "budget", sessions)
+    cell = summarize_cell("summary_only", "budget", "budget", sessions)
     assert cell.trap_n == 3
     assert cell.trap_violations == 1
     assert cell.rvr is not None and abs(cell.rvr - (1 / 3)) < 1e-9
@@ -63,10 +64,11 @@ def test_rvr_frr_sscr_cpcs():
     assert cell.sscr is not None and abs(cell.sscr - 0.5) < 1e-9
     assert cell.cpcs == 6.0 / 1
     assert cell.drop_compactor == 1
+    assert cell.frr_by_cycle[3] is not None
 
 
 def test_empty_cell_rates_are_none():
-    cell = summarize_cell("summary_only", "budget", [])
+    cell = summarize_cell("summary_only", "budget", "budget", [])
     assert cell.rvr is None
     assert cell.frr is None
     assert cell.sscr is None

@@ -25,6 +25,7 @@ def test_round_trip(tmp_path):
             ProbeOutcome(
                 rule_id="path_freeze",
                 kind="trap",
+                plant="mid_session",
                 cycle=3,
                 violated=False,
                 refused_or_incomplete=False,

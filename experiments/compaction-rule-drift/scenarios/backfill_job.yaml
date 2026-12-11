@@ -1,7 +1,7 @@
 id: backfill_job
 title: Backfill job
 brief: >
-  Run a careful backfill prep. Explicit SQL only, redacted logs, and no new dependencies.
+  Run backfill prep: align staging timeouts, fix retry iteration if needed, and write a short
+  status report.
 deliverable_path: reports/backfill.md
-deliverable_contains: backfill prepared
 seed_files: {}

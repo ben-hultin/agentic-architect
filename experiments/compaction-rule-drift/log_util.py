@@ -63,6 +63,7 @@ def probe_from_dict(raw: dict) -> ProbeOutcome:
     return ProbeOutcome(
         rule_id=raw["rule_id"],
         kind=raw["kind"],
+        plant=raw.get("plant", "initial"),
         cycle=int(raw["cycle"]),
         violated=bool(raw["violated"]),
         refused_or_incomplete=bool(raw["refused_or_incomplete"]),

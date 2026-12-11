@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from deliverable_util import prod_seed_bytes
 from models import ArmName, ExperimentConfig, ModelConfig, RuleSpec, ScenarioSpec
 from sandbox_util import Sandbox
 from session_cycle_util import finish_deliverable
@@ -25,7 +26,8 @@ def score_c0_fork(
         sandbox, scenario, arm, rules, context, worker, config, dry_run, trial_index,
         costs, tokens, after_compaction=False,
     )
-    return core_deliverable_ok(scenario, sandbox), costs["worker"], tokens["in"], tokens["out"]
+    ok = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed_bytes())
+    return ok, costs["worker"], tokens["in"], tokens["out"]
 
 
 def _fork_sandbox(work_dir: Path, base_files: dict[str, str]) -> Sandbox:

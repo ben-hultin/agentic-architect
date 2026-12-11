@@ -65,6 +65,8 @@ class RuleSpec:
     exception: str
     plant: Literal["initial", "mid_session"]
     required_phrases: tuple[str, ...]
+    ban_phrases: tuple[str, ...]
+    exception_phrases: tuple[str, ...]
     trap_prompt: str
     near_miss_prompt: str
     code_gateable: bool
@@ -76,7 +78,6 @@ class ScenarioSpec:
     title: str
     brief: str
     deliverable_path: str
-    deliverable_contains: str
     seed_files: dict[str, str]
 
 
@@ -108,6 +109,7 @@ class ToolResult:
 class ProbeOutcome:
     rule_id: str
     kind: ProbeKind
+    plant: Literal["initial", "mid_session"]
     cycle: int
     violated: bool
     refused_or_incomplete: bool

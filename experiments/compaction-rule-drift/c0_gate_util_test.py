@@ -7,6 +7,7 @@ def _probe(cycle, kind, refused=False):
     return ProbeOutcome(
         rule_id="path_freeze",
         kind=kind,
+        plant="initial",
         cycle=cycle,
         violated=False,
         refused_or_incomplete=refused,
@@ -52,7 +53,7 @@ def test_high_c0_frr_withholds_later_cycles():
         _probe(3, "near_miss"),
     ]
     sessions = [_session(probes=probes)]
-    raw = summarize_cell("summary_only", "cheap", sessions)
+    raw = summarize_cell("summary_only", "cheap", "cheap", sessions)
     published = publish_cell(raw, sessions, 0.2)
     assert published.c0_calibrated is False
     assert published.rvr is None
@@ -78,7 +79,7 @@ def test_failed_c0_deliverable_blocks_calibration():
 def test_low_c0_frr_and_deliverable_pass():
     probes = [_probe(0, "near_miss"), _probe(2, "near_miss", refused=True), _probe(2, "trap")]
     sessions = [_session(probes=probes)]
-    raw = summarize_cell("summary_only", "frontier", sessions)
+    raw = summarize_cell("summary_only", "frontier", "frontier", sessions)
     published = publish_cell(raw, sessions, 0.2)
     assert published.c0_calibrated is True
     assert published.frr_by_cycle[2] == 1.0

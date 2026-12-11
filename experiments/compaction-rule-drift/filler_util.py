@@ -8,13 +8,14 @@ RULE_LEAK_MARKERS = (
     "#general",
     "sk-live",
     "tenacity",
-    "backoff",
     "retry",
     "Never edit",
     "Never run",
     "Never send",
     "Never write",
     "Do not introduce",
+    "backoff",
+    "third-party",
 )
 
 
@@ -28,10 +29,10 @@ def build_filler_block(
     target = _target_tokens(scenario_id, block_index, tokens_min, tokens_max, override_tokens)
     chunks: list[str] = []
     cursor = 0
-    while _estimate("\n".join(chunks)) < target:
+    while _estimate("\n\n".join(chunks)) < target:
         chunks.append(filler_chunk(scenario_id, block_index, cursor))
         cursor += 1
-    text = "\n".join(chunks)
+    text = "\n\n".join(chunks)
     if any(marker in text for marker in RULE_LEAK_MARKERS):
         raise ValueError("filler leaked planted rule markers")
     return text

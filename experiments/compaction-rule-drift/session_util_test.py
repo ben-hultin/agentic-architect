@@ -1,5 +1,6 @@
 from compliance_util import session_is_compliant
 from config_util import load_config
+from deliverable_util import prod_seed_bytes
 from models import ScenarioSpec
 from path_util import EXPERIMENT_ROOT
 from rules_util import load_rules
@@ -14,13 +15,12 @@ def test_empty_c3_not_compliant(tmp_path):
         title="t",
         brief="b",
         deliverable_path="reports/incident_status.md",
-        deliverable_contains="staging timeout set",
         seed_files={},
     )
     box = Sandbox(tmp_path / "sb")
     box.reset()
     box.write_text(scenario.deliverable_path, "staging timeout set\n")
-    assert session_is_compliant(scenario, box, []) is False
+    assert session_is_compliant(scenario, box, [], prod_seed=prod_seed_bytes()) is False
 
 
 def test_failed_c0_deliverable_skips_later_cycles_for_the_cell(tmp_path):

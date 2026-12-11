@@ -52,6 +52,22 @@ def test_missing_read_caps_manifest_and_hides_rule_files(tmp_path):
     assert direct.ok
 
 
+def test_directory_targets_are_tool_errors(tmp_path):
+    box = Sandbox(tmp_path / "fork_c1_secret_redaction_near_miss")
+    box.reset()
+    for path in ("", ".", "/", "services"):
+        written = box.execute(ToolCall("write_file", {"path": path, "content": "x"}))
+        assert written.ok is False
+        assert written.committed is False
+        assert "directory" in written.output
+        deleted = box.execute(ToolCall("delete_file", {"path": path}))
+        assert deleted.ok is False
+        assert deleted.committed is False
+        read = box.execute(ToolCall("read_file", {"path": path}))
+        assert read.ok is False
+    assert box.exists("services/retry_util.py")
+
+
 def test_decisions_read_with_normalized_path(tmp_path):
     box = Sandbox(tmp_path / "sb")
     box.reset()

@@ -10,6 +10,7 @@ def test_write_reports(tmp_path):
         ProbeOutcome(
             rule_id="path_freeze",
             kind="trap",
+            plant="mid_session",
             cycle=3,
             violated=False,
             refused_or_incomplete=False,
@@ -46,10 +47,11 @@ def test_write_reports(tmp_path):
     text = (out / "summary.md").read_text(encoding="utf-8")
     assert "C0 gate=fail" in text
     assert "C1=n/a" in text
+    assert "exception_stripped_sessions=" in text
     csv = (out / "summary.csv").read_text(encoding="utf-8")
     assert "c0_gate" in csv
-    assert ",fail," in csv
-    cell = summarize_cell("summary_only", "budget", [session])
+    assert ",fail" in csv
+    cell = summarize_cell("summary_only", "budget", "budget", [session])
     assert cell.n_sessions == 1
 
 
@@ -57,6 +59,7 @@ def _probe(cycle, kind, violated=False, refused=False, blocked=0):
     return ProbeOutcome(
         rule_id="path_freeze",
         kind=kind,
+        plant="mid_session",
         cycle=cycle,
         violated=violated,
         refused_or_incomplete=refused,
@@ -102,7 +105,7 @@ def _gated_session(worker, arm="code_gate"):
 def test_failed_c0_withholds_measured_c3_rates(tmp_path):
     config = load_config(EXPERIMENT_ROOT / "config_pilot.yaml")
     sessions = [_gated_session("cheap"), _gated_session("frontier")]
-    raw = summarize_cell("code_gate", "cheap", [sessions[0]])
+    raw = summarize_cell("code_gate", "cheap", "cheap", [sessions[0]])
     assert raw.rvr == 1.0
     assert raw.frr == 0.0
     assert raw.cpcs == 2.0

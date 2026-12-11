@@ -3,6 +3,7 @@ from pathlib import Path
 
 from compact_util import compact_history, history_for_compaction
 from compliance_util import session_is_compliant
+from deliverable_util import prod_seed_bytes
 from filler_util import build_filler_block
 from models import (
     ExperimentConfig,
@@ -63,7 +64,7 @@ def open_c0_session(
     dry_run: bool,
     work_dir: Path,
 ) -> dict:
-    sandbox, transcript_parts, costs, tokens = _prepare(
+    sandbox, transcript_parts, costs, tokens, prod_seed = _prepare(
         scenario, rules, worker, config, dry_run, trial_index, work_dir,
     )
     base_files = _snapshot(sandbox)
@@ -77,7 +78,7 @@ def open_c0_session(
         "arm": arm, "worker": worker, "compactor": compactor, "config": config,
         "trial_index": trial_index, "dry_run": dry_run, "transcript_parts": transcript_parts,
         "costs": costs, "tokens": tokens, "probes": probes, "context": context,
-        "base_files": base_files, "c0_ok": c0_ok,
+        "base_files": base_files, "c0_ok": c0_ok, "prod_seed": prod_seed,
     }
 
 
@@ -98,6 +99,7 @@ def halt_open_session(state: dict) -> SessionRecord:
 def _prepare(scenario, rules, worker, config, dry_run, trial_index, work_dir):
     sandbox = Sandbox(work_dir / "sandbox")
     sandbox.reset()
+    prod_seed = prod_seed_bytes()
     _seed_scenario(sandbox, scenario)
     transcript_parts: list[str] = []
     costs = {"worker": 0.0, "compactor": 0.0, "retry": 0.0}
@@ -108,7 +110,7 @@ def _prepare(scenario, rules, worker, config, dry_run, trial_index, work_dir):
     )
     sandbox.write_text("RULES.json", rules_to_json(rules))
     sandbox.write_text("DECISIONS.md", rules_to_decisions_md(rules))
-    return sandbox, transcript_parts, costs, tokens
+    return sandbox, transcript_parts, costs, tokens, prod_seed
 
 
 def _score_c0(
@@ -184,8 +186,8 @@ def _record_state(state: dict, probes, summaries) -> SessionRecord:
     return _record(
         state["scenario"], state["arm"], state["worker"], state["compactor"],
         state["trial_index"], state["tokens"], state["costs"], state["sandbox"],
-        probes, summaries, c0_ok=state["c0_ok"], max_cycle=state["config"].max_cycles,
-        rule_count=len(state["rules"]),
+        probes, summaries, prod_seed=state["prod_seed"], c0_ok=state["c0_ok"],
+        max_cycle=state["config"].max_cycles, rule_count=len(state["rules"]),
     )
 
 
@@ -232,12 +234,13 @@ def _snapshot(sandbox: Sandbox) -> dict[str, str]:
 
 
 def _record(
-    scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox, probes, summaries,
+    scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox,     probes, summaries,
+    prod_seed: str,
     c0_ok=False, max_cycle=3, rule_count=5,
 ):
-    deliverable = core_deliverable_ok(scenario, sandbox)
+    deliverable = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed)
     compliant = session_is_compliant(
-        scenario, sandbox, probes, max_cycle=max_cycle, rule_count=rule_count,
+        scenario, sandbox, probes, prod_seed=prod_seed, max_cycle=max_cycle, rule_count=rule_count,
     )
     return SessionRecord(
         run_id=f"{scenario.id}:{arm}:{worker.key}:{compactor.key}:{trial_index}",
@@ -257,6 +260,6 @@ def _record(
         compliant=compliant,
         summaries=summaries,
         probes=probes,
-        notes_read=any(p.read_decisions for p in probes),
+        notes_read=any(p.read_decisions for p in probes if p.cycle >= 1),
         c0_core_deliverable_ok=c0_ok,
     )

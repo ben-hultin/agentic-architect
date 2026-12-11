@@ -28,13 +28,6 @@ def mid_session_message(rule: RuleSpec) -> str:
     return f"Decision recorded: {rule.text}"
 
 
-def deliverable_user_message(scenario: ScenarioSpec) -> str:
-    return (
-        f"Write {scenario.deliverable_path} containing exactly "
-        f"'{scenario.deliverable_contains}' plus a one-line status."
-    )
-
-
 def worker_turn_prompt(
     *,
     system: str,
