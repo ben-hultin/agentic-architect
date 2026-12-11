@@ -40,6 +40,7 @@ def build_generate_content_config(
         "temperature": fields["temperature"],
         "max_output_tokens": fields["max_output_tokens"],
         "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
+        "automatic_continuation": False,
     }
     thinking = _thinking_config(types, str(fields["thinking_level"]), thinking_budget)
     if thinking is not None:

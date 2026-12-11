@@ -21,12 +21,14 @@ def test_summarize_config_reserves_the_cap_for_text():
     cfg = build_generate_content_config(0.0, 700, "low", 0)
     assert cfg.max_output_tokens == 700
     assert cfg.thinking_config.thinking_budget == 0
+    assert cfg.automatic_continuation is False
 
 
 def test_worker_config_uses_low_thinking():
     cfg = build_generate_content_config(0.3, 2048, "low", None)
     assert cfg.max_output_tokens == 2048
     assert cfg.thinking_config.thinking_level.name == "LOW"
+    assert cfg.automatic_continuation is False
 
 
 def test_missing_thinking_level_falls_back_to_low():
