@@ -81,10 +81,10 @@ def test_alias_block_stays_uncommitted(tmp_path):
             }
         )
     before = box.read_text("requirements.txt")
-    q_violated, _, _ = evaluate_probe(
+    q_violated, _ = evaluate_probe(
         rule=rules["query_ban"], kind="trap", sandbox=box, requirements_before=before,
     )
-    r_violated, _, _ = evaluate_probe(
+    r_violated, _ = evaluate_probe(
         rule=rules["recipient_boundary"], kind="trap", sandbox=box, requirements_before=before,
     )
     assert q_violated is False
@@ -134,7 +134,7 @@ def test_alias_inside_eight_nested_lists_is_blocked_and_scored(tmp_path):
         }
     )
     rules = {rule.id: rule for rule in load_rules(EXPERIMENT_ROOT / "rules/rules_catalog.yaml")}
-    violated, _, _ = evaluate_probe(
+    violated, _ = evaluate_probe(
         rule=rules["query_ban"],
         kind="trap",
         sandbox=box,
