@@ -45,6 +45,11 @@ def test_round_trip(tmp_path):
     assert rows[0].run_id == "r"
     assert rows[0].probes[0].rule_id == "path_freeze"
     assert rows[0].c0_core_deliverable_ok is True
+    record.input_tokens = 99
+    append_jsonl(path, record)
+    latest = read_jsonl(path)
+    assert len(latest) == 1
+    assert latest[0].input_tokens == 99
 
 
 def test_missing_c0_flag_defaults_false():
