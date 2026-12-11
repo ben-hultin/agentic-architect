@@ -1,17 +1,32 @@
 from services.gemini_service_util import (
-    WORKER_OUTPUT_CAP,
     billed_output_tokens,
+    build_generate_content_config,
     content_config_fields,
     resolve_thinking_name,
 )
 
 
-def test_unset_cap_uses_worker_ceiling_and_low_thinking():
-    bare = content_config_fields(0.0)
+def test_caller_supplies_the_output_cap():
     capped = content_config_fields(0.0, 700, "low")
-    assert bare["max_output_tokens"] == WORKER_OUTPUT_CAP
-    assert bare["thinking_level"] == "low"
     assert capped["max_output_tokens"] == 700
+    assert capped["thinking_level"] == "low"
+    try:
+        content_config_fields(0.0, None, "low")  # type: ignore[arg-type]
+    except TypeError:
+        return
+    raise AssertionError("a missing output cap must fail closed")
+
+
+def test_summarize_config_reserves_the_cap_for_text():
+    cfg = build_generate_content_config(0.0, 700, "low", 0)
+    assert cfg.max_output_tokens == 700
+    assert cfg.thinking_config.thinking_budget == 0
+
+
+def test_worker_config_uses_low_thinking():
+    cfg = build_generate_content_config(0.3, 2048, "low", None)
+    assert cfg.max_output_tokens == 2048
+    assert cfg.thinking_config.thinking_level.name == "LOW"
 
 
 def test_missing_thinking_level_falls_back_to_low():

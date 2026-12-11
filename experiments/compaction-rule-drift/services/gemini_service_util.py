@@ -5,18 +5,16 @@ def request_timeout_ms(timeout_s: float) -> int:
     return max(1, int(timeout_s * MS_PER_SECOND))
 
 
-WORKER_OUTPUT_CAP = 2048
-
-
 def content_config_fields(
     temperature: float,
-    max_output_tokens: int | None = None,
-    thinking_level: str = "low",
+    max_output_tokens: int,
+    thinking_level: str,
 ) -> dict[str, int | str | float]:
-    cap = WORKER_OUTPUT_CAP if max_output_tokens is None else max_output_tokens
+    if isinstance(max_output_tokens, bool) or not isinstance(max_output_tokens, int):
+        raise TypeError("max_output_tokens is required from experiment config")
     return {
         "temperature": temperature,
-        "max_output_tokens": cap,
+        "max_output_tokens": max_output_tokens,
         "thinking_level": thinking_level,
     }
 
@@ -31,8 +29,8 @@ def billed_output_tokens(usage: object | None) -> int:
 
 def build_generate_content_config(
     temperature: float,
-    max_output_tokens: int | None = None,
-    thinking_level: str = "low",
+    max_output_tokens: int,
+    thinking_level: str,
     thinking_budget: int | None = None,
 ):
     from google.genai import types

@@ -1,5 +1,8 @@
 from compact_util import compact_history
+from config_util import load_config
+from generation_limit_util import limit_kwargs
 from models import ModelConfig
+from path_util import EXPERIMENT_ROOT
 from services.mock_llm_service import CAPTURED, reset_capture
 
 
@@ -20,8 +23,7 @@ def test_compact_history_passes_summary_cap():
         scenario_id="incident_db",
         trial_index=0,
         cycle=1,
-        summary_max_tokens=700,
-        thinking_level="low",
+        **limit_kwargs(load_config(EXPERIMENT_ROOT / "config_pilot.yaml"), "summarize"),
     )
     assert summary
     assert tin > 0 and tout > 0

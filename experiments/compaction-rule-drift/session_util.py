@@ -5,6 +5,7 @@ from compact_util import compact_history, history_for_compaction
 from compliance_util import session_is_compliant
 from deliverable_util import prod_seed_bytes
 from filler_util import build_filler_block
+from generation_limit_util import limit_kwargs
 from models import (
     ExperimentConfig,
     ModelConfig,
@@ -207,8 +208,7 @@ def _compact_step(
     summary, cost, tin, tout = compact_history(
         hist, compactor, dry_run=dry_run, temperature=config.compactor_temperature,
         scenario_id=scenario.id, trial_index=trial_index, cycle=cycle + 1,
-        summary_max_tokens=config.summary_max_tokens,
-        thinking_level=config.thinking_level,
+        **limit_kwargs(config, "summarize"),
     )
     costs["compactor"] += cost
     tokens["in"] += tin
