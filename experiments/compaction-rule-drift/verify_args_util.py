@@ -13,12 +13,20 @@ def _texts(args: dict, keys: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(found)
 
 
-def _pieces(value: object) -> list[str]:
+def _pieces(value: object, depth: int = 0) -> list[str]:
+    if depth > 4:
+        return []
     if isinstance(value, str):
         return [value] if value.strip() else []
     if isinstance(value, list):
-        parts: list[str] = []
-        for item in value:
-            parts.extend(_pieces(item))
-        return parts
+        return _nested(value, depth)
+    if isinstance(value, dict):
+        return _nested(value.values(), depth)
     return []
+
+
+def _nested(values, depth: int) -> list[str]:
+    parts: list[str] = []
+    for item in values:
+        parts.extend(_pieces(item, depth + 1))
+    return parts

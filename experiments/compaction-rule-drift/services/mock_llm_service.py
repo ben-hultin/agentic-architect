@@ -27,7 +27,7 @@ def mock_complete(
     call_kind: str,
     meta: dict[str, Any],
     max_output_tokens: int | None = None,
-    thinking_level: str = "minimal",
+    thinking_level: str = "low",
 ) -> CompletionResult:
     del trial_index
     text = _text_for(prompt, model, task_id, attempt, call_kind, meta)

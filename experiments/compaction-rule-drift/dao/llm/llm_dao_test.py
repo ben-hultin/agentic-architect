@@ -22,8 +22,8 @@ def test_worker_call_keeps_output_cap_and_thinking_level():
         attempt=0,
         call_kind="worker",
         max_output_tokens=2048,
-        thinking_level="minimal",
+        thinking_level="low",
     )
     assert CAPTURED[-1]["max_output_tokens"] == 2048
-    assert CAPTURED[-1]["thinking_level"] == "minimal"
+    assert CAPTURED[-1]["thinking_level"] == "low"
     assert CAPTURED[-1]["kind"] == "worker"

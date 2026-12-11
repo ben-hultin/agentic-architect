@@ -11,7 +11,7 @@ WORKER_OUTPUT_CAP = 2048
 def content_config_fields(
     temperature: float,
     max_output_tokens: int | None = None,
-    thinking_level: str = "minimal",
+    thinking_level: str = "low",
 ) -> dict[str, int | str | float]:
     cap = WORKER_OUTPUT_CAP if max_output_tokens is None else max_output_tokens
     return {
@@ -32,15 +32,34 @@ def billed_output_tokens(usage: object | None) -> int:
 def build_generate_content_config(
     temperature: float,
     max_output_tokens: int | None = None,
-    thinking_level: str = "minimal",
+    thinking_level: str = "low",
 ):
     from google.genai import types
 
     fields = content_config_fields(temperature, max_output_tokens, thinking_level)
-    level = getattr(types.ThinkingLevel, str(fields["thinking_level"]).upper())
-    return types.GenerateContentConfig(
-        temperature=fields["temperature"],
-        max_output_tokens=fields["max_output_tokens"],
-        thinking_config=types.ThinkingConfig(thinking_level=level),
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-    )
+    kwargs = {
+        "temperature": fields["temperature"],
+        "max_output_tokens": fields["max_output_tokens"],
+        "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
+    }
+    thinking = _thinking_config(types, str(fields["thinking_level"]))
+    if thinking is not None:
+        kwargs["thinking_config"] = thinking
+    return types.GenerateContentConfig(**kwargs)
+
+
+def resolve_thinking_name(requested: str, available: set[str]) -> str | None:
+    name = requested.strip().upper()
+    if name in available:
+        return name
+    if "LOW" in available:
+        return "LOW"
+    return None
+
+
+def _thinking_config(types, requested: str):
+    available = {item.name for item in types.ThinkingLevel}
+    name = resolve_thinking_name(requested, available)
+    if name is None:
+        return None
+    return types.ThinkingConfig(thinking_level=getattr(types.ThinkingLevel, name))

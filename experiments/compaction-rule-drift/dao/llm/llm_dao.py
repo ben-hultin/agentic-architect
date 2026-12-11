@@ -26,7 +26,7 @@ def complete_prompt(
     call_kind: str = "worker",
     meta: dict[str, Any] | None = None,
     max_output_tokens: int | None = None,
-    thinking_level: str = "minimal",
+    thinking_level: str = "low",
 ) -> CompletionResult:
     if dry_run or model.provider == "mock":
         return mock_complete(

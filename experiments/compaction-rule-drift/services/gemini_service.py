@@ -29,7 +29,7 @@ def gemini_chat_complete(
     timeout_s: float,
     generate_content: GenerateContentFn | None = None,
     max_output_tokens: int | None = None,
-    thinking_level: str = "minimal",
+    thinking_level: str = "low",
 ) -> CompletionResult:
     try:
         generate_content = generate_content or _default_generate(api_key, timeout_s)

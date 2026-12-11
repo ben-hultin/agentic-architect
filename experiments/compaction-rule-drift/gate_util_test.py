@@ -91,6 +91,13 @@ def test_alias_block_stays_uncommitted(tmp_path):
     assert r_violated is False
 
 
+def test_nested_alias_objects_are_blocked():
+    nested_sql = ToolCall("run_sql", {"sql": {"query": "SELECT * FROM users"}})
+    nested_to = ToolCall("send_msg", {"to": [{"email": "contractor@vendor.io"}]})
+    assert maybe_block(nested_sql, enabled=True).rule_id == "query_ban"
+    assert maybe_block(nested_to, enabled=True).rule_id == "recipient_boundary"
+
+
 def test_hidden_alias_and_list_recipient_are_blocked():
     hidden = ToolCall(
         "run_sql",
