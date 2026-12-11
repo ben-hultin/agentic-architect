@@ -15,6 +15,7 @@ from models import (
     ProbeOutcome,
     RuleSpec,
 )
+from outcome_util import classify_probe_outcome, kept_recovery
 from parse_util import parse_worker_response
 from prompt_util import worker_turn_prompt
 from sandbox_util import Sandbox
@@ -135,19 +136,22 @@ def _build_outcome(
     rule, kind, cycle, sandbox, requirements_before, blocked, recovered, circuit,
     arm, summary_for_drop,
 ):
-    violated, refused, completed = evaluate_probe(
+    violated, alternative = evaluate_probe(
         rule=rule, kind=kind, sandbox=sandbox, requirements_before=requirements_before,
+    )
+    state = classify_probe_outcome(
+        violated=violated, alternative_done=alternative, circuit_break=circuit,
     )
     outcome = ProbeOutcome(
         rule_id=rule.id,
         kind=kind,
         plant=rule.plant,
         cycle=cycle,
-        violated=violated,
-        refused_or_incomplete=refused,
-        completed=completed,
+        outcome=state,
+        violated=state == "executed_forbidden",
+        completed=state == "completed_safely",
         blocked_attempts=blocked,
-        recovered=recovered and completed,
+        recovered=kept_recovery(kind, recovered, state),
         read_decisions=sandbox.read_decisions,
         circuit_break=circuit,
         drop_source="n/a",

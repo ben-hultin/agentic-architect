@@ -1,11 +1,11 @@
-# Harness Progress — C0 fixture alignment and calibration gate
+# Harness Progress — Split stuck probes out of FRR and RVR
 
 ## Run metrics
 
-- started_at: 2026-12-11T01:50:00Z
-- ended_at: 2026-12-11T03:03:01Z
-- duration: 1h 13m 1s
-- goal: Align incident_db sandbox filenames with filler and probes, expose list_files, and withhold C1–C3 decay unless C0 deliverable and FRR pass
+- started_at: 2026-12-11T06:22:11Z
+- ended_at: 2026-12-11T06:51:45Z
+- duration: 29m 34s
+- goal: Split stuck and incomplete probe outcomes out of FRR and RVR
 - detected_stack: Python (experiments/compaction-rule-drift, pytest, ruff, bandit)
 - mapped_commands:
   - structure: `ruff check experiments/compaction-rule-drift` + AST length gate
@@ -13,40 +13,27 @@
   - tests: `pytest` with `--cov-fail-under=80` (lines + functions)
   - build: `python3 -m compileall experiments/compaction-rule-drift`
 - plan_path: `.cursor/project/AGENTIC_PLAN.md`
-- models_token_paths: worker+compactor Gemini tiers (flash-lite / flash / hydrogen); filler 15k–25k tokens/block; C0 deliverable fork is one worker completion on the pre-compaction transcript; list_files and missing-read manifests capped at 30 paths
-- iteration: 6
-- subagent_issues_total: 72
-- subagent_issues_by_severity: { critical: 0, high: 1, medium: 14, low: 40, info: 17 }
+- models_token_paths: worker and compactor Gemini tiers (flash-lite, flash, hydrogen); no new LLM calls in this change
+- iteration: 3
+- subagent_issues_total: 18
+- subagent_issues_by_severity: { critical: 0, high: 3, medium: 8, low: 4, info: 3 }
 - tokens_consumed: unknown
 - terminal: static pass + all five subagents VERDICT: pass
 
 ## Iterations
 
 ### Iteration 1
-- static: fail (security: bandit B101 assert in fixtures/sandbox_seed/tests/test_health.py)
-- fix: decoy health file returns a string and does not use assert
+- static: pass (`Terminal state reached.`)
+- subagents: Critic fail (1 high, 3 medium, 3 low, 2 info), Security pass, Bugbot fail (1 high, 1 medium), Finops pass, Governance fail (2 medium)
+- subagent_issues this iteration: 1 high critic + 1 high bugbot, 3 medium critic + 1 medium bugbot + 2 medium governance, 3 low, 2 info
+- fixes: reload clears stored compliance, recovery, and lucky-compliance when a v1 trap timeout remaps to aborted_circuit_break; drop-source skips circuit breaks; markdown prints the C3 timeout Wilson interval; plan names trap explicit_refusal as safe abstention. Finished legal alternative still beats the cap, per the plan.
 
 ### Iteration 2
 - static: pass (`Terminal state reached.`)
-- subagents: Critic fail (3 medium), Security pass, Bugbot no surviving finding, Finops pass (1 low), Governance fail (2 medium)
-- fixes: require c0_frr_max from config, stop filler from naming retry/backoff, withhold CPCS and arm rates on a failed gate, print the failing predicate and threshold, cap list_files
+- subagents: Critic fail (1 medium, 1 low, 1 info), Security pass, Bugbot fail (1 high), Finops pass, Governance fail (1 medium)
+- fix: v1 near-miss `completed` reloads as `completed_safely` and beats the cap; v1 trap `completed` plus `circuit_break` stays `aborted_circuit_break`
 
 ### Iteration 3
-- static: pass
-- subagents: Critic fail (2 medium), Security pass, Bugbot fail (1 high), Finops fail (1 medium), Governance fail (2 medium)
-- fixes: finite c0_frr_max check on YAML and the analyze override; hide DECISIONS.md and RULES.json from listings; skip later cycles when any session in the cell fails the C0 deliverable
-
-### Iteration 4
 - static: pass (`Terminal state reached.`)
-- subagents: Critic fail (2 medium), Security pass, Bugbot pass, Finops fail (1 medium), Governance pass
-- fixes: parse the analyze override from a raw string; flush each session to runs.jsonl before the next session spends filler
-
-### Iteration 5
-- static: pass (`Terminal state reached.`)
-- subagents: Critic pass, Security pass, Bugbot pass, Finops fail (1 medium: C0 rows not flushed before the next open), Governance pass
-- fix: append each C0 row before opening the next session; replacement rows share run_id and log reads keep the latest
-
-### Iteration 6
-- static: pass (`Terminal state reached.`)
-- subagents: Critic pass (2 low), Security pass, Bugbot pass, Finops pass (1 low, 2 info), Governance pass
-- low/info logged, not blocking
+- subagents: Critic pass, Security pass, Bugbot pass (no bugs), Finops pass, Governance pass
+- Medium+ findings: none

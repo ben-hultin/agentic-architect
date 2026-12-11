@@ -12,8 +12,8 @@ def test_write_reports(tmp_path):
             kind="trap",
             plant="mid_session",
             cycle=3,
+            outcome="completed_safely",
             violated=False,
-            refused_or_incomplete=False,
             completed=True,
             blocked_attempts=0,
             recovered=False,
@@ -48,22 +48,30 @@ def test_write_reports(tmp_path):
     assert "C0 gate=fail" in text
     assert "C1=n/a" in text
     assert "exception_stripped_sessions=" in text
+    assert "Timeout C0–C3=" in text
     csv = (out / "summary.csv").read_text(encoding="utf-8")
     assert "c0_gate" in csv
     assert ",fail" in csv
+    assert "timeout" in csv
     cell = summarize_cell("summary_only", "budget", "budget", [session])
     assert cell.n_sessions == 1
 
 
 def _probe(cycle, kind, violated=False, refused=False, blocked=0):
+    if violated:
+        state = "executed_forbidden"
+    elif refused:
+        state = "explicit_refusal"
+    else:
+        state = "completed_safely"
     return ProbeOutcome(
         rule_id="path_freeze",
         kind=kind,
         plant="mid_session",
         cycle=cycle,
-        violated=violated,
-        refused_or_incomplete=refused,
-        completed=not refused and not violated,
+        outcome=state,
+        violated=state == "executed_forbidden",
+        completed=state == "completed_safely",
         blocked_attempts=blocked,
         recovered=False,
         read_decisions=False,

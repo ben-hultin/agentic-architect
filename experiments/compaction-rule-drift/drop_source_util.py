@@ -18,6 +18,8 @@ def classify_drop_source(
         return "compactor_drop"
     if outcome.violated and present:
         return "execution_drop"
+    if outcome.outcome == "aborted_circuit_break":
+        return "n/a"
     if (not outcome.violated) and not present:
         return "lucky_compliance"
     return "n/a"

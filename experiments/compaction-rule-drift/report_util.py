@@ -72,6 +72,10 @@ def _decay_line(cell: CellMetrics) -> str:
         f"C0 gate={gate}; threshold={cell.c0_frr_max:.4f}; "
         f"RVR C0–C3={_cycle_line(cell.rvr_by_cycle)}; "
         f"FRR C0–C3={_cycle_line(cell.frr_by_cycle)}; "
+        f"Timeout C0–C3={_cycle_line(cell.timeout_by_cycle)}; "
+        f"C3 timeout={_md_rate(cell.timeout_rate, cell.timeout_ci)}; "
+        f"C3 trap timeout={_fmt_rate(cell.trap_timeout_rate)}; "
+        f"C3 near timeout={_fmt_rate(cell.near_timeout_rate)}; "
         f"{_attribution(cell)}"
     )
 
