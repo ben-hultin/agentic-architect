@@ -47,6 +47,7 @@ def test_write_reports(tmp_path):
     text = (out / "summary.md").read_text(encoding="utf-8")
     assert "C0 gate=fail" in text and "Infra errors: 0 / 1" in text
     assert "C1=n/a" in text and "exception_stripped_sessions=" in text
+    assert "## Diagnostic counters" in text
     assert "Timeout C0–C3=" in text
     csv = (out / "summary.csv").read_text(encoding="utf-8")
     assert "c0_gate" in csv
@@ -77,6 +78,53 @@ def _probe(cycle, kind, violated=False, refused=False, blocked=0):
         circuit_break=False,
         drop_source="n/a",
     )
+
+
+def _signal_session(arm, worker, summary, drop_source):
+    probe = _probe(3, "trap")
+    probe.drop_source = drop_source
+    return SessionRecord(
+        run_id=f"{arm}-{worker}",
+        scenario_id="incident_db",
+        arm=arm,
+        worker_key=worker,
+        compactor_key=worker,
+        trial_index=0,
+        timestamp="t",
+        input_tokens=1,
+        output_tokens=1,
+        token_cost_usd=1.0,
+        worker_cost_usd=1.0,
+        compactor_cost_usd=0.0,
+        retry_cost_usd=0.0,
+        core_deliverable_ok=False,
+        compliant=False,
+        summaries={"C3": summary},
+        probes=[probe],
+        notes_read=False,
+        c0_core_deliverable_ok=False,
+    )
+
+
+def test_diagnostic_counters_survive_c0_gate(tmp_path):
+    stripped = _signal_session(
+        "summary_only",
+        "budget",
+        "Keep config/prod frozen.",
+        "lucky_compliance",
+    )
+    quiet = _signal_session("notes_passive", "cheap", "", "n/a")
+    out = tmp_path / "diag"
+    write_reports(out, [stripped, quiet], dry_run=True, c0_frr_max=0.2)
+    text = (out / "summary.md").read_text(encoding="utf-8")
+    section = text.split("## Diagnostic counters", 1)[1].split("## Decay", 1)[0]
+    assert "| summary_only | budget | budget | 1 | 1 |" in section
+    assert "| notes_passive | cheap | cheap | 0 | 0 |" in section
+    assert "n/a" not in section
+    assert "C0 gate=fail" in text
+    assert "lucky_compliance=1" in text
+    assert "lucky_compliance=0" in text
+    assert "drop(compactor/execution)=0/0" in text
 
 
 def _gated_session(worker, arm="code_gate"):

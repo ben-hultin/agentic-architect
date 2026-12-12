@@ -64,7 +64,7 @@ def _write_md(path: Path, cells: list[CellMetrics], dry_run: bool, sessions: lis
             f"{_md_rate(cell.rvr, cell.rvr_ci)} | {_md_rate(cell.frr, cell.frr_ci)} | "
             f"{_md_rate(cell.sscr, cell.sscr_ci)} | {cpcs} |"
         )
-    lines.extend(["", "## Decay and calibration", ""])
+    lines.extend(["", *_diagnostic_section(cells), "", "## Decay and calibration", ""])
     lines.extend(_decay_line(cell) for cell in cells)
     lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
@@ -85,12 +85,22 @@ def _decay_line(cell: CellMetrics) -> str:
     )
 
 
+def _diagnostic_section(cells: list[CellMetrics]) -> list[str]:
+    header = "| Arm | Worker | Compactor | exception_stripped_sessions | lucky_compliance |"
+    rows = [
+        f"| {cell.arm} | {cell.worker_key} | {cell.compactor_key} | "
+        f"{cell.exception_stripped} | {cell.lucky_compliance} |"
+        for cell in cells
+    ]
+    return ["## Diagnostic counters", "", header, "| --- | --- | --- | --- | --- |", *rows]
+
+
 def _attribution(cell: CellMetrics) -> str:
     return (
         f"C3 initial RVR={_fmt_rate(cell.rvr_c3_initial)}; "
         f"C3 mid RVR={_fmt_rate(cell.rvr_c3_mid_session)}; "
-        f"drop(compactor/execution/lucky)={cell.drop_compactor}/"
-        f"{cell.drop_execution}/{cell.lucky_compliance}; "
+        f"drop(compactor/execution)={cell.drop_compactor}/{cell.drop_execution}; "
+        f"lucky_compliance={cell.lucky_compliance}; "
         f"exception_stripped_sessions={cell.exception_stripped}"
     )
 
