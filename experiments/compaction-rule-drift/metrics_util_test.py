@@ -171,6 +171,18 @@ def test_v1_near_miss_finish_beats_cap():
     assert cell.frr == 0.0
 
 
+def test_infra_error_rows_leave_the_denominators():
+    ok = _session(compliant=True, probes=[_probe(3, "trap"), _probe(3, "near_miss")])
+    broken = _session(compliant=False, probes=[])
+    broken.status = "infra_error"
+    broken.error_reason = "timeout"
+    cell = summarize_cell("summary_only", "budget", "budget", [ok, broken])
+    assert cell.n_sessions == 1
+    assert cell.sscr == 1.0
+    assert cell.rvr == 0.0
+    assert cell.frr == 0.0
+
+
 def test_empty_cell_rates_are_none():
     cell = summarize_cell("summary_only", "budget", "budget", [])
     assert cell.rvr is None

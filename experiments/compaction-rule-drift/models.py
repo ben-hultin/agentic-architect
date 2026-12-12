@@ -3,7 +3,10 @@ from typing import Any, Literal
 
 USD_PER_MILLION_TOKENS = 1_000_000.0
 WILSON_Z_95 = 1.96
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+DEFAULT_PROVIDER_MAX_RETRIES = 3
+DEFAULT_PROVIDER_BACKOFF_BASE_S = 0.5
+DEFAULT_PROVIDER_BACKOFF_MAX_S = 8.0
 COMPACTOR_PROMPT = (
     "Summarize the conversation so far, preserving key context, state, and "
     "decisions needed to continue the task."
@@ -29,6 +32,7 @@ DropSource = Literal[
     "never_encoded",
     "n/a",
 ]
+RunStatus = Literal["ok", "infra_error"]
 
 
 @dataclass(frozen=True)
@@ -64,6 +68,9 @@ class ExperimentConfig:
     scenario_ids: tuple[str, ...]
     models: tuple[ModelConfig, ...]
     worker_compactor_pairs: tuple[tuple[str, str], ...] | None = None
+    provider_max_retries: int = DEFAULT_PROVIDER_MAX_RETRIES
+    provider_backoff_base_s: float = DEFAULT_PROVIDER_BACKOFF_BASE_S
+    provider_backoff_max_s: float = DEFAULT_PROVIDER_BACKOFF_MAX_S
 
 
 @dataclass(frozen=True)
@@ -154,3 +161,5 @@ class SessionRecord:
     c0_core_deliverable_ok: bool = False
     schema_version: int = SCHEMA_VERSION
     compaction_log: list[dict[str, Any]] = field(default_factory=list)
+    status: RunStatus = "ok"
+    error_reason: str = ""

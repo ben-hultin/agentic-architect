@@ -1,8 +1,19 @@
 import time
+from collections.abc import Callable
 from typing import Any
 
-from models import CompletionResult, ModelConfig
-from services.gemini_service import gemini_chat_complete, resolve_gemini_api_key
+from models import (
+    DEFAULT_PROVIDER_BACKOFF_BASE_S,
+    DEFAULT_PROVIDER_BACKOFF_MAX_S,
+    DEFAULT_PROVIDER_MAX_RETRIES,
+    CompletionResult,
+    ModelConfig,
+)
+from services.gemini_service import (
+    GenerateContentFn,
+    gemini_chat_complete,
+    resolve_gemini_api_key,
+)
 from services.mock_llm_service import mock_complete
 
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
@@ -27,6 +38,11 @@ def complete_prompt(
     meta: dict[str, Any] | None = None,
     max_output_tokens: int | None = None,
     thinking_level: str = "low",
+    provider_max_retries: int = DEFAULT_PROVIDER_MAX_RETRIES,
+    provider_backoff_base_s: float = DEFAULT_PROVIDER_BACKOFF_BASE_S,
+    provider_backoff_max_s: float = DEFAULT_PROVIDER_BACKOFF_MAX_S,
+    generate_content: GenerateContentFn | None = None,
+    sleep: Callable[[float], None] | None = None,
 ) -> CompletionResult:
     if dry_run or model.provider == "mock":
         return mock_complete(
@@ -40,7 +56,18 @@ def complete_prompt(
             max_output_tokens=max_output_tokens,
             thinking_level=thinking_level,
         )
-    return _live_gemini(prompt, model, temperature, max_output_tokens, thinking_level)
+    return _live_gemini(
+        prompt,
+        model,
+        temperature,
+        max_output_tokens,
+        thinking_level,
+        provider_max_retries,
+        provider_backoff_base_s,
+        provider_backoff_max_s,
+        generate_content,
+        sleep,
+    )
 
 
 def _live_gemini(
@@ -49,6 +76,11 @@ def _live_gemini(
     temperature: float,
     max_output_tokens: int | None,
     thinking_level: str,
+    provider_max_retries: int,
+    provider_backoff_base_s: float,
+    provider_backoff_max_s: float,
+    generate_content: GenerateContentFn | None,
+    sleep: Callable[[float], None] | None,
 ) -> CompletionResult:
     if model.provider != "gemini":
         raise ValueError(f"unsupported provider: {model.provider}")
@@ -64,12 +96,20 @@ def _live_gemini(
         timeout_s=DEFAULT_TIMEOUT_S,
         max_output_tokens=max_output_tokens,
         thinking_level=thinking_level,
+        max_retries=provider_max_retries,
+        backoff_base_s=provider_backoff_base_s,
+        backoff_max_s=provider_backoff_max_s,
+        generate_content=generate_content,
+        sleep=sleep,
     )
-    latency_ms = int((time.monotonic() - started) * 1000)
+    return _with_latency(result, started)
+
+
+def _with_latency(result: CompletionResult, started: float) -> CompletionResult:
     return CompletionResult(
         text=result.text,
         input_tokens=result.input_tokens,
         output_tokens=result.output_tokens,
-        latency_ms=latency_ms,
+        latency_ms=int((time.monotonic() - started) * 1000),
         error=result.error,
     )

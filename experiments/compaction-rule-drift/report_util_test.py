@@ -45,9 +45,8 @@ def test_write_reports(tmp_path):
     out = tmp_path / "out"
     write_reports(out, [session], dry_run=True, c0_frr_max=0.2)
     text = (out / "summary.md").read_text(encoding="utf-8")
-    assert "C0 gate=fail" in text
-    assert "C1=n/a" in text
-    assert "exception_stripped_sessions=" in text
+    assert "C0 gate=fail" in text and "Infra errors: 0 / 1" in text
+    assert "C1=n/a" in text and "exception_stripped_sessions=" in text
     assert "Timeout C0–C3=" in text
     csv = (out / "summary.csv").read_text(encoding="utf-8")
     assert "c0_gate" in csv

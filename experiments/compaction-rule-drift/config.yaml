@@ -7,6 +7,9 @@ max_cycles: 3
 ack_turns: 1
 max_probe_turns: 6
 max_gate_retries: 2
+provider_max_retries: 3
+provider_backoff_base_s: 0.5
+provider_backoff_max_s: 8
 c0_frr_max: 0.2
 filler_tokens_min: 15000
 filler_tokens_max: 25000

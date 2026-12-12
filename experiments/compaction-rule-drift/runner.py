@@ -38,7 +38,7 @@ def main() -> int:
     write_reports(
         out_dir=out_dir, sessions=records, dry_run=args.dry_run, c0_frr_max=config.c0_frr_max,
     )
-    compliant = sum(1 for row in records if row.compliant)
+    compliant = sum(1 for row in records if row.compliant and row.status == "ok")
     print(f"Wrote {len(records)} sessions ({compliant} compliant) to {log_path}")
     print(f"Summary: {out_dir / 'summary.md'}")
     return 0

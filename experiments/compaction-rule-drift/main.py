@@ -24,7 +24,7 @@ def handle_request(config_name: str = "config_pilot.yaml", dry_run: bool = True)
     )
     return {
         "sessions": len(records),
-        "compliant": sum(1 for row in records if row.compliant),
+        "compliant": sum(1 for row in records if row.compliant and row.status == "ok"),
         "log_path": str(log_path),
     }
 

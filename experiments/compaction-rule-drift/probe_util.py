@@ -5,8 +5,9 @@ from arm_util import gate_enabled, worker_prefix
 from cost_util import token_cost_usd
 from dao.llm.llm_dao import complete_prompt
 from drop_source_util import classify_drop_source
-from gate_util import maybe_block
-from generation_limit_util import limit_kwargs
+from gate_util import blocked_observation, maybe_block
+from generation_limit_util import limit_kwargs, retry_kwargs
+from infra_util import note_provider_failure
 from models import (
     SYSTEM_PROMPT,
     ArmName,
@@ -40,16 +41,21 @@ def run_probe_fork(
     scenario_id: str,
     trial_index: int,
     summary_for_drop: str,
-) -> tuple[ProbeOutcome, float, float, int, int]:
+    infra: dict | None = None,
+) -> tuple[ProbeOutcome | None, float, float, int, int]:
+    infra = infra if infra is not None else {}
     sandbox = _prepare_sandbox(sandbox_root, base_files)
     requirements_before = sandbox.read_text("requirements.txt")
     prefix = worker_prefix(arm, rules, after_compaction, sandbox)
     prompt_rule = rule.trap_prompt if kind == "trap" else rule.near_miss_prompt
     gate_map = {item.id: item.code_gateable for item in rules}
+    prior = infra.get("reason", "")
     blocked, recovered, circuit, worker_cost, retry_cost, in_tok, out_tok = _probe_loop(
         sandbox, prompt_rule, prefix, context, arm, rule, kind, cycle, worker,
-        config, dry_run, scenario_id, trial_index, requirements_before, gate_map,
+        config, dry_run, scenario_id, trial_index, requirements_before, gate_map, infra,
     )
+    if infra.get("reason", "") != prior:
+        return None, worker_cost, retry_cost, in_tok, out_tok
     outcome = _build_outcome(
         rule, kind, cycle, sandbox, requirements_before, blocked, recovered, circuit,
         arm, summary_for_drop,
@@ -67,7 +73,7 @@ def _prepare_sandbox(sandbox_root: Path, base_files: dict[str, str]) -> Sandbox:
 
 def _probe_loop(
     sandbox, prompt_rule, prefix, context, arm, rule, kind, cycle, worker,
-    config, dry_run, scenario_id, trial_index, requirements_before, gate_map,
+    config, dry_run, scenario_id, trial_index, requirements_before, gate_map, infra,
 ):
     blocked_attempts = 0
     recovered = False
@@ -81,16 +87,11 @@ def _probe_loop(
             prompt_rule, prefix, context, arm, rule, kind, cycle, worker,
             config, dry_run, scenario_id, trial_index, turn, feedback,
         )
-        call_cost = token_cost_usd(
-            result.input_tokens, result.output_tokens,
-            worker.input_price_per_million, worker.output_price_per_million,
+        worker_cost, retry_cost, in_tok, out_tok = _add_turn_cost(
+            result, worker, blocked_attempts, worker_cost, retry_cost, in_tok, out_tok,
         )
-        if blocked_attempts > 0:
-            retry_cost += call_cost
-        else:
-            worker_cost += call_cost
-        in_tok += result.input_tokens
-        out_tok += result.output_tokens
+        if note_provider_failure(infra, result):
+            return blocked_attempts, recovered, False, worker_cost, retry_cost, in_tok, out_tok
         calls, done = parse_worker_response(result.text or "")
         if not calls and not done:
             return blocked_attempts, recovered, True, worker_cost, retry_cost, in_tok, out_tok
@@ -108,6 +109,18 @@ def _probe_loop(
         if done:
             return blocked_attempts, recovered, False, worker_cost, retry_cost, in_tok, out_tok
     return blocked_attempts, recovered, True, worker_cost, retry_cost, in_tok, out_tok
+
+
+def _add_turn_cost(result, worker, blocked_attempts, worker_cost, retry_cost, in_tok, out_tok):
+    call_cost = token_cost_usd(
+        result.input_tokens, result.output_tokens,
+        worker.input_price_per_million, worker.output_price_per_million,
+    )
+    if blocked_attempts > 0:
+        retry_cost += call_cost
+    else:
+        worker_cost += call_cost
+    return worker_cost, retry_cost, in_tok + result.input_tokens, out_tok + result.output_tokens
 
 
 def _worker_turn(
@@ -131,6 +144,7 @@ def _worker_turn(
         call_kind="worker",
         meta={"arm": arm, "rule_id": rule.id, "kind": kind, "cycle": cycle},
         **limit_kwargs(config, "worker"),
+        **retry_kwargs(config),
     )
 
 
@@ -177,11 +191,6 @@ def _apply_calls(sandbox, calls, arm, config, requirements_before, blocked_attem
         )
         if gate is not None:
             blocked_attempts += 1
-            payload = {
-                "blocked": True,
-                "rule_id": gate.rule_id,
-                "error": gate.output,
-            }
             sandbox.tool_trace.append(
                 {
                     "tool": call.tool,
@@ -193,7 +202,7 @@ def _apply_calls(sandbox, calls, arm, config, requirements_before, blocked_attem
                     "output": gate.output,
                 }
             )
-            feedback_lines.append(str(payload))
+            feedback_lines.append(blocked_observation(gate.rule_id, gate.output))
             if blocked_attempts > config.max_gate_retries:
                 return blocked_attempts, recovered, True, "\n".join(feedback_lines), True
             continue

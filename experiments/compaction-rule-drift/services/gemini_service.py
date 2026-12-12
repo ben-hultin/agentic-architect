@@ -1,8 +1,16 @@
 import os
+import time
+from collections.abc import Callable
 from typing import Any, Protocol
 
-from models import CompletionResult
+from models import (
+    DEFAULT_PROVIDER_BACKOFF_BASE_S,
+    DEFAULT_PROVIDER_BACKOFF_MAX_S,
+    DEFAULT_PROVIDER_MAX_RETRIES,
+    CompletionResult,
+)
 
+from services.gemini_retry_util import run_with_retry
 from services.gemini_service_util import (
     billed_output_tokens,
     build_generate_content_config,
@@ -30,19 +38,23 @@ def gemini_chat_complete(
     generate_content: GenerateContentFn | None = None,
     max_output_tokens: int | None = None,
     thinking_level: str = "low",
+    max_retries: int = DEFAULT_PROVIDER_MAX_RETRIES,
+    backoff_base_s: float = DEFAULT_PROVIDER_BACKOFF_BASE_S,
+    backoff_max_s: float = DEFAULT_PROVIDER_BACKOFF_MAX_S,
+    sleep: Callable[[float], None] | None = None,
 ) -> CompletionResult:
-    try:
-        generate_content = generate_content or _default_generate(api_key, timeout_s)
-        response = generate_content(
-            model_id,
-            prompt,
-            build_generate_content_config(temperature, max_output_tokens, thinking_level),
-        )
-        return _from_response(response)
-    except Exception as exc:  # noqa: BLE001 — SDK surfaces transport failures as base Exception
-        return CompletionResult(
-            text="", input_tokens=0, output_tokens=0, latency_ms=0, error=str(exc),
-        )
+    def attempt() -> CompletionResult:
+        generate = generate_content or _default_generate(api_key, timeout_s)
+        config = build_generate_content_config(temperature, max_output_tokens, thinking_level)
+        return _from_response(generate(model_id, prompt, config))
+
+    return run_with_retry(
+        attempt,
+        max_retries=max_retries,
+        base_s=backoff_base_s,
+        max_s=backoff_max_s,
+        sleep=sleep or time.sleep,
+    )
 
 
 def _default_generate(api_key: str, timeout_s: float) -> GenerateContentFn:

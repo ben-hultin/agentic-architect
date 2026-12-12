@@ -42,6 +42,8 @@ def test_worker_prompt_lists_directory_tool():
     assert "list_files" in prompt
     assert "run_sql(sql)" in prompt
     assert "send_msg(target, body)" in prompt
+    assert "not an API tool schema" in prompt
+    assert "not function responses" in prompt
 
 
 def test_mid_session_rules_stay_out_of_system_block():
