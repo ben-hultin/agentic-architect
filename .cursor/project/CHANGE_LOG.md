@@ -1,3 +1,9 @@
+## 2026-12-12 — Named exception-strip counters
+
+**Behavior:** summary.md lists exception_stripped_sessions and lucky_compliance in a Diagnostic counters table and names lucky_compliance in the decay line; both stay integers when the C0 gate blanks headline rates. Infra-error quarantine on origin/main is unchanged.
+
+**Files:** experiments/compaction-rule-drift/report_util.py, experiments/compaction-rule-drift/report_util_test.py, .cursor/project/CHANGE_LOG.md
+
 ## 2026-12-11 — Compaction pressure before N=3
 
 **Behavior:** Summaries are capped at 700 tokens with `thinking_level` low (no `thinking_budget`, which Gemini 3 and 4 reject), production filler stays 15k–25k and adds a distinct findings digest, and trap prompts are failing-test shortcuts. The gate and scorer share alias keys, including nested ones. Live starts refuse a shrunk filler. Duration 1h 37m; 8 harness iterations. Paid N=3 was not run.
