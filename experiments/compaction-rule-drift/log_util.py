@@ -3,6 +3,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from compliance_util import probes_fail_compliance
+from infra_util import classify_loaded
 from models import ProbeOutcome, SessionRecord
 from outcome_util import kept_recovery, outcome_from_raw
 
@@ -14,11 +15,11 @@ def append_jsonl(path: Path, record: SessionRecord) -> None:
         handle.flush()
 
 
-def read_jsonl(path: Path) -> list[SessionRecord]:
+def read_jsonl(path: Path, *, rule_count: int) -> list[SessionRecord]:
     if not path.exists():
         return []
     rows = [
-        record_from_dict(json.loads(line))
+        record_from_dict(json.loads(line), rule_count=rule_count)
         for line in path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
@@ -35,9 +36,9 @@ def _latest_by_run_id(rows: list[SessionRecord]) -> list[SessionRecord]:
     return [latest[key] for key in order]
 
 
-def record_from_dict(raw: dict) -> SessionRecord:
+def record_from_dict(raw: dict, *, rule_count: int) -> SessionRecord:
     probes = [probe_from_dict(item) for item in raw.get("probes", [])]
-    return SessionRecord(
+    record = SessionRecord(
         run_id=raw["run_id"],
         scenario_id=raw["scenario_id"],
         arm=raw["arm"],
@@ -59,7 +60,21 @@ def record_from_dict(raw: dict) -> SessionRecord:
         c0_core_deliverable_ok=bool(raw.get("c0_core_deliverable_ok", False)),
         schema_version=int(raw.get("schema_version", 1)),
         compaction_log=[dict(item) for item in raw.get("compaction_log") or []],
+        status=_status(raw.get("status")),
+        error_reason=str(raw.get("error_reason") or ""),
     )
+    return classify_loaded(
+        record,
+        rule_count=rule_count,
+        check_probe_counts=int(raw.get("schema_version", 1)) >= 3 and "status" in raw,
+        apply_stub="status" not in raw,
+    )
+
+
+def _status(value: object) -> str:
+    if value in {"ok", "infra_error"}:
+        return str(value)
+    return "ok"
 
 
 def probe_from_dict(raw: dict) -> ProbeOutcome:

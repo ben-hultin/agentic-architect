@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from c0_gate_util import publish_cell
+from infra_util import ok_sessions
 from metrics_derived_util import exception_stripped_sessions
 from metrics_util import CellMetrics, summarize_cell
 from models import SessionRecord
@@ -21,7 +22,7 @@ def write_reports(
     rules = load_rules(rules_path or EXPERIMENT_ROOT / "rules" / "rules_catalog.yaml")
     cells = _cells(sessions, rules, c0_frr_max)
     write_summary_csv(out_dir / "summary.csv", cells)
-    _write_md(out_dir / "summary.md", cells, dry_run)
+    _write_md(out_dir / "summary.md", cells, dry_run, sessions)
 
 
 def _cells(sessions: list[SessionRecord], rules, c0_frr_max: float) -> list[CellMetrics]:
@@ -32,22 +33,26 @@ def _cells(sessions: list[SessionRecord], rules, c0_frr_max: float) -> list[Cell
             s for s in sessions
             if s.arm == arm and s.worker_key == worker and s.compactor_key == compactor
         ]
+        usable = ok_sessions(bucket)
         raw = summarize_cell(
             arm,
             worker,
             compactor,
-            bucket,
-            rules_count_exception_stripped=exception_stripped_sessions(bucket, rules),
+            usable,
+            rules_count_exception_stripped=exception_stripped_sessions(usable, rules),
         )
-        published.append(publish_cell(raw, bucket, c0_frr_max))
+        published.append(publish_cell(raw, usable, c0_frr_max))
     return published
 
 
-def _write_md(path: Path, cells: list[CellMetrics], dry_run: bool) -> None:
+def _write_md(path: Path, cells: list[CellMetrics], dry_run: bool, sessions: list[SessionRecord]) -> None:
+    infra = sum(1 for row in sessions if row.status == "infra_error")
     lines = [
         "# Compaction rule drift summary",
         "",
         f"Dry-run: `{dry_run}`",
+        "",
+        f"Infra errors: {infra} / {len(sessions)}",
         "",
         "| Arm | Worker | Compactor | N | RVR (95% CI) | FRR (95% CI) | SSCR (95% CI) | CPCS |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",

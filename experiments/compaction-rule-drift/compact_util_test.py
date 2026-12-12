@@ -15,7 +15,7 @@ def test_compact_history_passes_summary_cap():
         input_price_per_million=0.2,
         output_price_per_million=1.5,
     )
-    summary, _cost, tin, tout = compact_history(
+    summary, _cost, tin, tout, err = compact_history(
         "history",
         model,
         dry_run=True,
@@ -26,6 +26,7 @@ def test_compact_history_passes_summary_cap():
         **limit_kwargs(load_config(EXPERIMENT_ROOT / "config_pilot.yaml"), "summarize"),
     )
     assert summary
+    assert err is None
     assert tin > 0 and tout > 0
     assert CAPTURED[-1]["kind"] == "summarize"
     assert CAPTURED[-1]["max_output_tokens"] == 700

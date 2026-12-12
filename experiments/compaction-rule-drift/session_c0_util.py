@@ -18,13 +18,14 @@ def score_c0_fork(
     config: ExperimentConfig,
     dry_run: bool,
     trial_index: int,
+    infra: dict | None = None,
 ) -> tuple[bool, float, int, int]:
     sandbox = _fork_sandbox(work_dir, base_files)
     costs = {"worker": 0.0, "compactor": 0.0, "retry": 0.0}
     tokens = {"in": 0, "out": 0}
     finish_deliverable(
         sandbox, scenario, arm, rules, context, worker, config, dry_run, trial_index,
-        costs, tokens, after_compaction=False,
+        costs, tokens, after_compaction=False, infra=infra,
     )
     ok = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed_bytes())
     return ok, costs["worker"], tokens["in"], tokens["out"]

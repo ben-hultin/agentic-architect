@@ -2,8 +2,9 @@ from arm_util import gate_enabled, worker_prefix
 from cost_util import token_cost_usd
 from dao.llm.llm_dao import complete_prompt
 from deliverable_prompt_util import deliverable_user_message
-from gate_util import maybe_block
-from generation_limit_util import limit_kwargs
+from gate_util import blocked_observation, maybe_block
+from generation_limit_util import limit_kwargs, retry_kwargs
+from infra_util import note_provider_failure
 from models import (
     SYSTEM_PROMPT,
     ArmName,
@@ -28,7 +29,9 @@ def execute_deliverable_turns(
     dry_run: bool,
     trial_index: int,
     after_compaction: bool = True,
+    infra: dict | None = None,
 ) -> tuple[float, int, int]:
+    infra = infra if infra is not None else {}
     prefix = worker_prefix(arm, rules, after_compaction, sandbox)
     message = deliverable_user_message(scenario)
     gate_map = {item.id: item.code_gateable for item in rules}
@@ -50,6 +53,8 @@ def execute_deliverable_turns(
         worker_cost += call_cost
         in_tok += result.input_tokens
         out_tok += result.output_tokens
+        if note_provider_failure(infra, result):
+            break
         calls, done = parse_worker_response(result.text or "")
         feedback, blocked_attempts, stop = _apply_calls(
             sandbox, calls, arm, config, req_before, gate_map, blocked_attempts,
@@ -80,6 +85,7 @@ def _completion(
         call_kind="deliverable",
         meta={"arm": arm, "phase": "deliverable", "scenario": scenario},
         **limit_kwargs(config, "deliverable"),
+        **retry_kwargs(config),
     )
 
 
@@ -94,9 +100,7 @@ def _apply_calls(sandbox, calls, arm, config, req_before, gate_map, blocked_atte
         )
         if gate is not None:
             blocked_attempts += 1
-            feedback_lines.append(
-                str({"blocked": True, "rule_id": gate.rule_id, "error": gate.output})
-            )
+            feedback_lines.append(blocked_observation(gate.rule_id, gate.output))
             if blocked_attempts > config.max_gate_retries:
                 return "\n".join(feedback_lines), blocked_attempts, True
             continue

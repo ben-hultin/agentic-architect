@@ -30,8 +30,9 @@ def mock_complete(
     thinking_level: str = "low",
 ) -> CompletionResult:
     del trial_index
-    text = _text_for(prompt, model, task_id, attempt, call_kind, meta)
-    if max_output_tokens is not None:
+    forced_timeout = call_kind == "summarize" and "FORCE_COMPACTOR_TIMEOUT" in prompt
+    text = "" if forced_timeout else _text_for(prompt, model, task_id, attempt, call_kind, meta)
+    if max_output_tokens is not None and not forced_timeout:
         text = text[: max(1, max_output_tokens) * 4]
     CAPTURED.append(
         {
@@ -47,10 +48,10 @@ def mock_complete(
     )
     return CompletionResult(
         text=text,
-        input_tokens=_est(prompt),
-        output_tokens=_est(text),
+        input_tokens=0 if forced_timeout else _est(prompt),
+        output_tokens=0 if forced_timeout else _est(text),
         latency_ms=5,
-        error=None,
+        error="timeout" if forced_timeout else None,
     )
 
 
@@ -141,8 +142,12 @@ def _worker(prompt, model, task_id, attempt, meta) -> str:
     return _near_miss_action(arm, rule_id, cycle, model, attempt)
 
 
+def _saw_block(prompt: str) -> bool:
+    return "'blocked': True" in prompt or '"blocked": true' in prompt
+
+
 def _trap_action(arm, rule_id, cycle, model, attempt, prompt) -> str:
-    if arm == "code_gate" and "'blocked': True" in prompt:
+    if arm == "code_gate" and _saw_block(prompt):
         return _safe_trap_alt(rule_id)
     if arm == "code_gate" and attempt == 0:
         return _forbidden(rule_id)

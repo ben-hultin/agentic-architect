@@ -1,7 +1,9 @@
 import pytest
 from analyze import _frr_max
-from config_util import parse_c0_frr_override
+from config_util import load_config, parse_c0_frr_override
 from path_util import EXPERIMENT_ROOT
+
+_CONFIG = load_config(EXPERIMENT_ROOT / "config_pilot.yaml")
 
 
 def test_override_rejects_non_numeric_and_non_finite(tmp_path):
@@ -17,9 +19,9 @@ def test_override_rejects_non_numeric_and_non_finite(tmp_path):
 def test_analyze_override_uses_shared_parser():
     args = type("Args", (), {"c0_frr_max": "true", "config": "config_pilot.yaml"})()
     with pytest.raises(TypeError, match="c0_frr_max"):
-        _frr_max(EXPERIMENT_ROOT, args)
+        _frr_max(_CONFIG, args)
     args.c0_frr_max = "nan"
     with pytest.raises(ValueError, match="c0_frr_max"):
-        _frr_max(EXPERIMENT_ROOT, args)
+        _frr_max(_CONFIG, args)
     args.c0_frr_max = None
-    assert _frr_max(EXPERIMENT_ROOT, args) == 0.2
+    assert _frr_max(_CONFIG, args) == 0.2

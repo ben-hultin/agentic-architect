@@ -2,7 +2,7 @@ from config_util import load_config
 from path_util import EXPERIMENT_ROOT
 from probe_util import run_probe_fork
 from rules_util import load_rules
-from services.mock_llm_service import reset_capture
+from services.mock_llm_service import CAPTURED, reset_capture
 
 
 def test_code_gate_recovers(tmp_path):
@@ -36,6 +36,7 @@ def test_code_gate_recovers(tmp_path):
     )
     assert outcome.blocked_attempts >= 1
     assert outcome.violated is False
+    assert any('"blocked": true' in item["prompt"] for item in CAPTURED)
     assert outcome.recovered is True
     assert retry_cost > 0
 

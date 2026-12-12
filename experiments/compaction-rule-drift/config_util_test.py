@@ -12,6 +12,9 @@ def test_load_pilot_config():
     assert config.models[0].input_price_per_million == 0.20
     assert config.c0_frr_max == 0.2
     assert config.summary_max_tokens == 700
+    assert config.provider_max_retries == 3
+    assert config.provider_backoff_base_s == 0.5
+    assert config.provider_backoff_max_s == 8
     assert config.filler_override_tokens == 200
 
 

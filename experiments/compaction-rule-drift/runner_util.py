@@ -7,7 +7,12 @@ from models import ExperimentConfig, ModelConfig, SessionRecord
 from rules_util import load_rules
 from runner_guard_util import reject_live_filler_override
 from scenarios_util import load_scenarios
-from session_util import finish_open_session, halt_open_session, open_c0_session
+from session_util import (
+    blocks_later_cycles,
+    finish_open_session,
+    halt_open_session,
+    open_c0_session,
+)
 
 
 def run_experiment(
@@ -40,7 +45,7 @@ def _run_cell(arm, worker, compactor, scenarios, rules, config, dry_run, log_pat
         opened, partials = _open_logged(
             arm, worker, compactor, scenarios, rules, config, dry_run, log_path, dirs,
         )
-        if not opened or any(not item["c0_ok"] for item in opened):
+        if not opened or _deliverable_block(opened):
             return partials
         return _finish_logged(opened, log_path)
     finally:
@@ -61,6 +66,10 @@ def _open_logged(arm, worker, compactor, scenarios, rules, config, dry_run, log_
             append_jsonl(log_path, partial)
             partials.append(partial)
     return opened, partials
+
+
+def _deliverable_block(opened: list[dict]) -> bool:
+    return any(blocks_later_cycles(item) for item in opened)
 
 
 def _finish_logged(opened, log_path):

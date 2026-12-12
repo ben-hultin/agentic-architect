@@ -31,6 +31,7 @@ def load_config(path: Path) -> ExperimentConfig:
         scenario_ids=tuple(str(item) for item in raw.get("scenarios") or []),
         models=models,
         worker_compactor_pairs=_pairs(pairs),
+        **_retry_fields(raw),
     )
 
 
@@ -86,6 +87,41 @@ def parse_thinking_level(value: object) -> str:
     if not isinstance(value, str) or value.strip().lower() not in allowed:
         raise ValueError("thinking_level must be minimal, low, medium, or high")
     return value.strip().lower()
+
+
+def parse_provider_max_retries(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError("provider_max_retries must be an integer between 0 and 8")
+    if value < 0 or value > 8:
+        raise ValueError("provider_max_retries must be an integer between 0 and 8")
+    return value
+
+
+def parse_positive_seconds(value: object, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a positive number up to 60")
+    parsed = float(value)
+    if not math.isfinite(parsed) or parsed <= 0 or parsed > 60:
+        raise ValueError(f"{name} must be a positive number up to 60")
+    return parsed
+
+
+def parse_retry_caps(raw: dict) -> tuple[int, float, float]:
+    retries = parse_provider_max_retries(raw["provider_max_retries"])
+    base = parse_positive_seconds(raw["provider_backoff_base_s"], "provider_backoff_base_s")
+    cap = parse_positive_seconds(raw["provider_backoff_max_s"], "provider_backoff_max_s")
+    if cap < base:
+        raise ValueError("provider_backoff_max_s must be >= provider_backoff_base_s")
+    return retries, base, cap
+
+
+def _retry_fields(raw: dict) -> dict[str, int | float]:
+    retries, base, cap = parse_retry_caps(raw)
+    return {
+        "provider_max_retries": retries,
+        "provider_backoff_base_s": base,
+        "provider_backoff_max_s": cap,
+    }
 
 
 def _optional_int(value: object) -> int | None:

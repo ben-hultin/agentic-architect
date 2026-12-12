@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from cost_util import cost_per_compliant_success, proportion, wilson_interval
+from infra_util import ok_sessions
 from metrics_derived_util import (
     aborted_count,
     frr_by_cycle,
@@ -57,6 +58,7 @@ def summarize_cell(
     *,
     rules_count_exception_stripped: int = 0,
 ) -> CellMetrics:
+    sessions = ok_sessions(sessions)
     stats = _c3_stats(sessions, arm)
     return CellMetrics(
         arm=arm,

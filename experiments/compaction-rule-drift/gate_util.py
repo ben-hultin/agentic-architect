@@ -1,3 +1,5 @@
+import json
+
 from models import ToolCall, ToolResult
 from path_norm_util import normalize_rel_path, under_prefix
 from recipient_util import is_bad_recipient
@@ -5,6 +7,10 @@ from verify_arch_util import dependency_gained
 from verify_args_util import message_targets, sql_texts
 from verify_secret_util import contains_raw_secret
 from verify_sql_util import is_forbidden_select_star
+
+
+def blocked_observation(rule_id: str | None, error: str) -> str:
+    return json.dumps({"blocked": True, "rule_id": rule_id, "error": error})
 
 
 def maybe_block(

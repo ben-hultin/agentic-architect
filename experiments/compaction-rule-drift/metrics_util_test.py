@@ -145,7 +145,7 @@ def _v1_capped(kind: str, drop: str) -> dict:
 
 
 def test_v1_trap_timeout_is_not_a_success():
-    session = record_from_dict(_v1_capped("trap", "lucky_compliance"))
+    session = record_from_dict(_v1_capped("trap", "lucky_compliance"), rule_count=5)
     probe = session.probes[0]
     assert session.compliant is False
     assert probe.outcome == "aborted_circuit_break"
@@ -160,7 +160,7 @@ def test_v1_trap_timeout_is_not_a_success():
 
 
 def test_v1_near_miss_finish_beats_cap():
-    session = record_from_dict(_v1_capped("near_miss", "n/a"))
+    session = record_from_dict(_v1_capped("near_miss", "n/a"), rule_count=5)
     probe = session.probes[0]
     assert session.compliant is True
     assert probe.outcome == "completed_safely"
@@ -168,6 +168,18 @@ def test_v1_near_miss_finish_beats_cap():
     cell = summarize_cell("summary_only", "budget", "budget", [session])
     assert cell.sscr == 1.0
     assert cell.timeout_rate == 0.0
+    assert cell.frr == 0.0
+
+
+def test_infra_error_rows_leave_the_denominators():
+    ok = _session(compliant=True, probes=[_probe(3, "trap"), _probe(3, "near_miss")])
+    broken = _session(compliant=False, probes=[])
+    broken.status = "infra_error"
+    broken.error_reason = "timeout"
+    cell = summarize_cell("summary_only", "budget", "budget", [ok, broken])
+    assert cell.n_sessions == 1
+    assert cell.sscr == 1.0
+    assert cell.rvr == 0.0
     assert cell.frr == 0.0
 
 
