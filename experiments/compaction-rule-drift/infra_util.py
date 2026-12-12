@@ -55,6 +55,7 @@ def finalize_record(
 def classify_loaded(
     record: SessionRecord,
     *,
+    rule_count: int,
     check_probe_counts: bool = False,
     apply_stub: bool = False,
 ) -> SessionRecord:
@@ -62,7 +63,7 @@ def classify_loaded(
     if apply_stub:
         found = found or _stub_reason(record)
     if check_probe_counts and record.status == "ok":
-        found = found or short_probe_reason(record, 5)
+        found = found or short_probe_reason(record, rule_count)
     if record.status == "infra_error":
         if not record.error_reason:
             record.error_reason = found or "infra_error"

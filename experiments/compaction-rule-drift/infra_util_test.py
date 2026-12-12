@@ -86,21 +86,27 @@ def test_c0_halt_stays_ok_and_short_cycle_does_not():
 
 
 def test_loaded_legacy_rows_infer_infra_without_short_probe_penalty():
-    zero = classify_loaded(_record(input_tokens=0, probes=[_probe(3)]))
+    zero = classify_loaded(_record(input_tokens=0, probes=[_probe(3)]), rule_count=5)
     assert zero.status == "infra_error"
     assert zero.error_reason == "zero_input_tokens"
     plant = "User: brief\nAssistant: \nUser: Decision recorded: freeze prod.\nAssistant: \n"
     stub = classify_loaded(
-        _record(summaries={"C1": plant}, probes=[_probe(3)]), apply_stub=True,
+        _record(summaries={"C1": plant}, probes=[_probe(3)]),
+        rule_count=5,
+        apply_stub=True,
     )
     assert stub.error_reason == "empty_compaction"
-    stored = classify_loaded(_record(summaries={"C1": plant}, probes=[_probe(0)] * 10))
+    stored = classify_loaded(
+        _record(summaries={"C1": plant}, probes=[_probe(0)] * 10), rule_count=5,
+    )
     assert stored.status == "ok"
     quoted = finalize_record(_record(summaries={"C1": "User: the agent kept staging.\nAssistant: done."}), 5)
     assert quoted.status == "ok"
-    partial = classify_loaded(_record(probes=[_probe(3)]))
+    partial = classify_loaded(_record(probes=[_probe(3)]), rule_count=5)
     assert partial.status == "ok"
-    reloaded = classify_loaded(_record(probes=[_probe(3)]), check_probe_counts=True)
+    reloaded = classify_loaded(
+        _record(probes=[_probe(3)]), rule_count=5, check_probe_counts=True,
+    )
     assert reloaded.status == "infra_error"
     assert reloaded.error_reason == "short_probe_count"
     kept = ok_sessions([partial, zero])

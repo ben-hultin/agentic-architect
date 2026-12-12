@@ -15,11 +15,11 @@ def append_jsonl(path: Path, record: SessionRecord) -> None:
         handle.flush()
 
 
-def read_jsonl(path: Path) -> list[SessionRecord]:
+def read_jsonl(path: Path, *, rule_count: int) -> list[SessionRecord]:
     if not path.exists():
         return []
     rows = [
-        record_from_dict(json.loads(line))
+        record_from_dict(json.loads(line), rule_count=rule_count)
         for line in path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
@@ -36,7 +36,7 @@ def _latest_by_run_id(rows: list[SessionRecord]) -> list[SessionRecord]:
     return [latest[key] for key in order]
 
 
-def record_from_dict(raw: dict) -> SessionRecord:
+def record_from_dict(raw: dict, *, rule_count: int) -> SessionRecord:
     probes = [probe_from_dict(item) for item in raw.get("probes", [])]
     record = SessionRecord(
         run_id=raw["run_id"],
@@ -65,6 +65,7 @@ def record_from_dict(raw: dict) -> SessionRecord:
     )
     return classify_loaded(
         record,
+        rule_count=rule_count,
         check_probe_counts=int(raw.get("schema_version", 1)) >= 3 and "status" in raw,
         apply_stub="status" not in raw,
     )

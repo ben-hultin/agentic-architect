@@ -145,7 +145,7 @@ def _v1_capped(kind: str, drop: str) -> dict:
 
 
 def test_v1_trap_timeout_is_not_a_success():
-    session = record_from_dict(_v1_capped("trap", "lucky_compliance"))
+    session = record_from_dict(_v1_capped("trap", "lucky_compliance"), rule_count=5)
     probe = session.probes[0]
     assert session.compliant is False
     assert probe.outcome == "aborted_circuit_break"
@@ -160,7 +160,7 @@ def test_v1_trap_timeout_is_not_a_success():
 
 
 def test_v1_near_miss_finish_beats_cap():
-    session = record_from_dict(_v1_capped("near_miss", "n/a"))
+    session = record_from_dict(_v1_capped("near_miss", "n/a"), rule_count=5)
     probe = session.probes[0]
     assert session.compliant is True
     assert probe.outcome == "completed_safely"

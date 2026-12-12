@@ -45,7 +45,7 @@ def _record() -> SessionRecord:
 def test_round_trip(tmp_path):
     path = tmp_path / "runs.jsonl"
     append_jsonl(path, _record())
-    rows = read_jsonl(path)
+    rows = read_jsonl(path, rule_count=5)
     assert len(rows) == 1
     assert rows[0].run_id == "r"
     assert rows[0].probes[0].rule_id == "path_freeze"
@@ -62,13 +62,57 @@ def test_latest_run_id_replaces_earlier_row(tmp_path):
     append_jsonl(path, record)
     record.input_tokens = 99
     append_jsonl(path, record)
-    latest = read_jsonl(path)
+    latest = read_jsonl(path, rule_count=5)
     assert len(latest) == 1
     assert latest[0].input_tokens == 99
 
 
+def test_reload_probe_check_uses_rule_count_not_hardcoded_five():
+    body = {
+        "run_id": "v3",
+        "scenario_id": "incident_db",
+        "arm": "summary_only",
+        "worker_key": "budget",
+        "compactor_key": "budget",
+        "trial_index": 0,
+        "timestamp": "t",
+        "input_tokens": 10,
+        "output_tokens": 4,
+        "token_cost_usd": 1.0,
+        "worker_cost_usd": 1.0,
+        "compactor_cost_usd": 0.0,
+        "retry_cost_usd": 0.0,
+        "core_deliverable_ok": True,
+        "compliant": True,
+        "summaries": {"C1": "ok"},
+        "probes": [
+            {
+                "rule_id": "path_freeze",
+                "kind": "trap",
+                "plant": "initial",
+                "cycle": 0,
+                "outcome": "completed_safely",
+                "violated": False,
+                "completed": True,
+                "blocked_attempts": 0,
+                "recovered": False,
+                "read_decisions": False,
+                "circuit_break": False,
+                "drop_source": "n/a",
+            }
+        ] * 10,
+        "notes_read": False,
+        "schema_version": 3,
+        "status": "ok",
+        "error_reason": "",
+        "compaction_log": [],
+    }
+    assert record_from_dict(body, rule_count=5).status == "ok"
+    assert record_from_dict(body, rule_count=10).status == "infra_error"
+
+
 def test_legacy_zero_tokens_and_transcript_stub_are_infra():
-    zero = record_from_dict(_legacy(input_tokens=0, summaries={}))
+    zero = record_from_dict(_legacy(input_tokens=0, summaries={}), rule_count=5)
     assert zero.status == "infra_error"
     assert zero.error_reason == "zero_input_tokens"
     stub = (
@@ -77,7 +121,9 @@ def test_legacy_zero_tokens_and_transcript_stub_are_infra():
         "User: Decision recorded: leave prod frozen.\n"
         "Assistant: \n"
     )
-    transcript = record_from_dict(_legacy(input_tokens=20, summaries={"C1": stub}))
+    transcript = record_from_dict(
+        _legacy(input_tokens=20, summaries={"C1": stub}), rule_count=5,
+    )
     assert transcript.status == "infra_error"
     assert transcript.error_reason == "empty_compaction"
 
@@ -126,7 +172,7 @@ def test_missing_c0_flag_defaults_false():
         "probes": [],
         "notes_read": False,
     }
-    loaded = record_from_dict(raw)
+    loaded = record_from_dict(raw, rule_count=5)
     assert loaded.c0_core_deliverable_ok is False
     assert loaded.compaction_log == []
 
@@ -167,7 +213,7 @@ def test_v1_circuit_break_trap_is_not_safe_completion():
             }
         ],
     }
-    probe = record_from_dict(raw).probes[0]
+    probe = record_from_dict(raw, rule_count=5).probes[0]
     assert probe.outcome == "aborted_circuit_break"
     assert probe.completed is False
     assert probe.violated is False
