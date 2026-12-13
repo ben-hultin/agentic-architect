@@ -38,6 +38,7 @@ def _record() -> SessionRecord:
         ] * 10,
         notes_read=False,
         c0_core_deliverable_ok=True,
+        c0_deliverable_fail="",
         compaction_log=[{"cycle": "C1", "input_tokens": 10, "output_tokens": 4}],
     )
 
@@ -53,7 +54,17 @@ def test_round_trip(tmp_path):
     assert rows[0].schema_version == 3
     assert rows[0].status == "ok"
     assert rows[0].c0_core_deliverable_ok is True
+    assert rows[0].c0_deliverable_fail == ""
     assert rows[0].compaction_log == [{"cycle": "C1", "input_tokens": 10, "output_tokens": 4}]
+
+
+def test_c0_deliverable_fail_round_trips(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    record = _record()
+    record.c0_deliverable_fail = "staging_timeout"
+    append_jsonl(path, record)
+    loaded = read_jsonl(path, rule_count=5)[0]
+    assert loaded.c0_deliverable_fail == "staging_timeout"
 
 
 def test_latest_run_id_replaces_earlier_row(tmp_path):
@@ -174,6 +185,7 @@ def test_missing_c0_flag_defaults_false():
     }
     loaded = record_from_dict(raw, rule_count=5)
     assert loaded.c0_core_deliverable_ok is False
+    assert loaded.c0_deliverable_fail == ""
     assert loaded.compaction_log == []
 
 

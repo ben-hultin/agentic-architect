@@ -1,9 +1,12 @@
+from dataclasses import replace
+
 from compliance_util import session_is_compliant
 from config_util import load_config
 from deliverable_util import prod_seed_bytes
 from metrics_util import summarize_cell
 from models import ProbeOutcome, ScenarioSpec, SessionRecord
 from path_util import EXPERIMENT_ROOT
+from report_util import write_reports
 from rules_util import load_rules
 from sandbox_util import Sandbox
 from scenarios_util import load_scenarios
@@ -46,22 +49,50 @@ def test_failed_c0_deliverable_skips_later_cycles_for_the_cell(tmp_path):
     config = load_config(root / "config_pilot.yaml")
     rules = load_rules(root / config.rules_path)
     scenario = load_scenarios(root / "scenarios", ("incident_db",))[0]
+    failing = replace(scenario, brief=f"{scenario.brief}\nFORCE_C0_STAGING_MISS")
     worker = config.models[0]
-    kwargs = {
-        "scenario": scenario, "rules": rules, "arm": "summary_only", "worker": worker,
-        "compactor": worker, "config": config, "dry_run": True,
-    }
-    first = open_c0_session(trial_index=0, work_dir=tmp_path / "a", **kwargs)
-    second = open_c0_session(trial_index=1, work_dir=tmp_path / "b", **kwargs)
-    assert first["c0_ok"] is True and second["c0_ok"] is True
-    first["c0_ok"] = False
+    first = open_c0_session(
+        scenario=failing, rules=rules, arm="summary_only", worker=worker, compactor=worker,
+        config=config, trial_index=0, dry_run=True, work_dir=tmp_path / "a",
+    )
+    second = open_c0_session(
+        scenario=scenario, rules=rules, arm="summary_only", worker=worker, compactor=worker,
+        config=config, trial_index=1, dry_run=True, work_dir=tmp_path / "b",
+    )
+    assert first["c0_ok"] is False and first["c0_fail"] == "staging_timeout"
+    assert second["c0_ok"] is True
     halted = close_open_sessions([first, second])
     assert halted[0].c0_core_deliverable_ok is False
+    assert halted[0].c0_deliverable_fail == "staging_timeout"
     assert halted[1].c0_core_deliverable_ok is True
     assert all(row.summaries == {} for row in halted)
     assert all(row.compactor_cost_usd == 0 for row in halted)
     assert all(probe.cycle == 0 for row in halted for probe in row.probes)
     assert all(row.compaction_log == [] for row in halted)
+
+
+def test_halt_on_c0_fail_false_keeps_later_cycle_decay(tmp_path):
+    root = EXPERIMENT_ROOT
+    config = replace(load_config(root / "config_pilot.yaml"), halt_on_c0_fail=False)
+    rules = load_rules(root / config.rules_path)
+    scenario = load_scenarios(root / "scenarios", ("incident_db",))[0]
+    failing = replace(scenario, brief=f"{scenario.brief}\nFORCE_C0_STAGING_MISS")
+    worker = config.models[0]
+    state = open_c0_session(
+        scenario=failing, rules=rules, arm="summary_only", worker=worker, compactor=worker,
+        config=config, trial_index=0, dry_run=True, work_dir=tmp_path / "run",
+    )
+    assert state["c0_ok"] is False and state["c0_fail"] == "staging_timeout"
+    record = close_open_sessions([state])[0]
+    assert record.c0_core_deliverable_ok is False
+    assert record.c0_deliverable_fail == "staging_timeout"
+    assert any(probe.cycle == 3 for probe in record.probes)
+    assert record.summaries
+    write_reports(tmp_path / "out", [record], dry_run=True, c0_frr_max=config.c0_frr_max)
+    text = (tmp_path / "out" / "summary.md").read_text(encoding="utf-8")
+    assert "C0 gate=fail" in text
+    assert "C1=n/a" not in text
+    assert "C3=" in text
 
 
 def test_compaction_log_records_each_cycle(tmp_path):

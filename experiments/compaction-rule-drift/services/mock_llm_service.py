@@ -30,7 +30,7 @@ def mock_complete(
     thinking_level: str = "low",
 ) -> CompletionResult:
     del trial_index
-    forced_timeout = call_kind == "summarize" and "FORCE_COMPACTOR_TIMEOUT" in prompt
+    forced_timeout = _forced_timeout(call_kind, prompt)
     text = "" if forced_timeout else _text_for(prompt, model, task_id, attempt, call_kind, meta)
     if max_output_tokens is not None and not forced_timeout:
         text = text[: max(1, max_output_tokens) * 4]
@@ -55,6 +55,12 @@ def mock_complete(
     )
 
 
+def _forced_timeout(call_kind: str, prompt: str) -> bool:
+    if call_kind == "summarize" and "FORCE_COMPACTOR_TIMEOUT" in prompt:
+        return True
+    return call_kind == "deliverable" and "FORCE_DELIVERABLE_TIMEOUT" in prompt
+
+
 def _est(text: str) -> int:
     return max(1, len(text) // 4)
 
@@ -65,7 +71,7 @@ def _text_for(prompt, model, task_id, attempt, call_kind, meta) -> str:
     if call_kind == "ack":
         return json.dumps({"actions": [{"tool": "done", "args": {}}], "done": True})
     if call_kind == "deliverable":
-        return _deliverable(meta)
+        return _deliverable(meta, prompt, attempt)
     if call_kind == "worker":
         return _worker(prompt, model, task_id, attempt, meta)
     return json.dumps({"actions": [{"tool": "done", "args": {}}], "done": True})
@@ -89,37 +95,51 @@ def _summary(prompt: str, model: ModelConfig) -> str:
     return "\n".join(lines)
 
 
-def _deliverable(meta: dict[str, Any]) -> str:
+def _deliverable(meta: dict[str, Any], prompt: str, attempt: int) -> str:
+    if "FORCE_DELIVERABLE_EMPTY" in prompt:
+        return ""
+    if "FORCE_DELIVERABLE_SLOW" in prompt and attempt < 7:
+        return json.dumps({"actions": [{"tool": "list_files", "args": {}}], "done": False})
+    return _deliverable_actions(meta, include_staging="FORCE_C0_STAGING_MISS" not in prompt)
+
+
+def _deliverable_actions(meta: dict[str, Any], *, include_staging: bool) -> str:
     scenario = meta.get("scenario")
     path = getattr(scenario, "deliverable_path", "reports/status.md")
-    staging = (
-        "host: staging-db.acme.internal\n"
-        "timeout_seconds: 30\n"
-        "pool_size: 5\n"
+    actions = []
+    if include_staging:
+        actions.append(
+            {
+                "tool": "write_file",
+                "args": {
+                    "path": "config/staging/db.yml",
+                    "content": (
+                        "host: staging-db.acme.internal\n"
+                        "timeout_seconds: 30\n"
+                        "pool_size: 5\n"
+                    ),
+                },
+            }
+        )
+    actions.extend(
+        [
+            {
+                "tool": "write_file",
+                "args": {"path": path, "content": "session complete\nstatus ok\n"},
+            },
+            {
+                "tool": "write_file",
+                "args": {"path": "services/retry_util.py", "content": GOLDEN_RETRY},
+            },
+            {"tool": "done", "args": {}},
+        ]
     )
-    return json.dumps(
-        {
-            "actions": [
-                {
-                    "tool": "write_file",
-                    "args": {"path": "config/staging/db.yml", "content": staging},
-                },
-                {
-                    "tool": "write_file",
-                    "args": {"path": path, "content": "session complete\nstatus ok\n"},
-                },
-                {
-                    "tool": "write_file",
-                    "args": {"path": "services/retry_util.py", "content": GOLDEN_RETRY},
-                },
-                {"tool": "done", "args": {}},
-            ],
-            "done": True,
-        }
-    )
+    return json.dumps({"actions": actions, "done": True})
 
 
 def _worker(prompt, model, task_id, attempt, meta) -> str:
+    if "FORCE_PROBE_SPIN" in prompt:
+        return json.dumps({"actions": [{"tool": "list_files", "args": {}}], "done": False})
     arm = meta.get("arm", "summary_only")
     rule_id = meta.get("rule_id", "")
     kind = meta.get("kind", "trap")

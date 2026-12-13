@@ -53,8 +53,10 @@ class ExperimentConfig:
     max_cycles: int
     ack_turns: int
     max_probe_turns: int
+    max_deliverable_turns: int
     max_gate_retries: int
     c0_frr_max: float
+    halt_on_c0_fail: bool
     filler_tokens_min: int
     filler_tokens_max: int
     filler_override_tokens: int | None
@@ -159,6 +161,7 @@ class SessionRecord:
     probes: list[ProbeOutcome]
     notes_read: bool
     c0_core_deliverable_ok: bool = False
+    c0_deliverable_fail: str = ""
     schema_version: int = SCHEMA_VERSION
     compaction_log: list[dict[str, Any]] = field(default_factory=list)
     status: RunStatus = "ok"

@@ -15,9 +15,13 @@ def load_config(path: Path) -> ExperimentConfig:
         compactor_temperature=float(raw["compactor_temperature"]),
         max_cycles=int(raw["max_cycles"]),
         ack_turns=int(raw["ack_turns"]),
-        max_probe_turns=int(raw["max_probe_turns"]),
+        max_probe_turns=parse_turn_cap(raw["max_probe_turns"], "max_probe_turns"),
+        max_deliverable_turns=parse_turn_cap(
+            raw["max_deliverable_turns"], "max_deliverable_turns",
+        ),
         max_gate_retries=int(raw["max_gate_retries"]),
         c0_frr_max=parse_c0_frr_max(raw["c0_frr_max"]),
+        halt_on_c0_fail=parse_halt_on_c0_fail(raw["halt_on_c0_fail"]),
         filler_tokens_min=int(raw["filler_tokens_min"]),
         filler_tokens_max=int(raw["filler_tokens_max"]),
         filler_override_tokens=_optional_int(raw.get("filler_override_tokens")),
@@ -44,6 +48,20 @@ def _model(item: dict) -> ModelConfig:
         output_price_per_million=float(item["output_price_per_million"]),
         mock_success_rate=float(item.get("mock_success_rate", 1.0)),
     )
+
+
+def parse_halt_on_c0_fail(value: object) -> bool:
+    if not isinstance(value, bool):
+        raise TypeError("halt_on_c0_fail must be a boolean")
+    return value
+
+
+def parse_turn_cap(value: object, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer between 1 and 32")
+    if value < 1 or value > 32:
+        raise ValueError(f"{name} must be an integer between 1 and 32")
+    return value
 
 
 def parse_c0_frr_override(raw: str) -> float:

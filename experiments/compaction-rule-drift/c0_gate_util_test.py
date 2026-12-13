@@ -66,11 +66,11 @@ def test_high_c0_frr_withholds_later_cycles():
     assert published.frr is None
     assert published.sscr is None
     assert published.frr_by_cycle[0] == 1.0
-    assert published.frr_by_cycle[3] is None
-    assert published.rvr_by_cycle[3] is None
+    assert published.frr_by_cycle[3] == 0.0
+    assert published.rvr_by_cycle[3] == 0.0
     assert published.timeout_rate is None
     assert published.timeout_by_cycle[0] == 0.0
-    assert published.timeout_by_cycle[3] is None
+    assert published.timeout_by_cycle[3] == 0.0
 
 
 def test_c0_frr_cap_boundary():

@@ -41,7 +41,7 @@ def execute_deliverable_turns(
     out_tok = 0
     feedback = ""
     blocked_attempts = 0
-    for turn in range(config.max_probe_turns):
+    for turn in range(config.max_deliverable_turns):
         result = _completion(
             scenario, arm, context, worker, config, dry_run, trial_index, sandbox,
             prefix, message, turn, feedback,
@@ -56,6 +56,8 @@ def execute_deliverable_turns(
         if note_provider_failure(infra, result):
             break
         calls, done = parse_worker_response(result.text or "")
+        if not calls and not done:
+            break
         feedback, blocked_attempts, stop = _apply_calls(
             sandbox, calls, arm, config, req_before, gate_map, blocked_attempts,
         )

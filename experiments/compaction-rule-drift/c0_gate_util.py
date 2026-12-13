@@ -61,15 +61,8 @@ def _withhold(cell: CellMetrics, reason: str, frr_max: float) -> CellMetrics:
         notes_read_rate=None,
         rvr_c3_initial=None,
         rvr_c3_mid_session=None,
-        rvr_by_cycle=_c0_only(cell.rvr_by_cycle),
-        frr_by_cycle=_c0_only(cell.frr_by_cycle),
         timeout_rate=None,
         timeout_ci=None,
         trap_timeout_rate=None,
         near_timeout_rate=None,
-        timeout_by_cycle=_c0_only(cell.timeout_by_cycle),
     )
-
-
-def _c0_only(values: dict[int, float | None]) -> dict[int, float | None]:
-    return {cycle: values.get(0) if cycle == 0 else None for cycle in range(4)}

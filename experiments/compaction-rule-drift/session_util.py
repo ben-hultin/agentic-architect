@@ -48,6 +48,8 @@ def close_open_sessions(opened: list[dict]) -> list[SessionRecord]:
 def blocks_later_cycles(item: dict) -> bool:
     if item.get("infra", {}).get("reason"):
         return False
+    if not item["config"].halt_on_c0_fail:
+        return False
     return not item["c0_ok"]
 
 
@@ -77,7 +79,7 @@ def open_c0_session(
     )
     base_files = _snapshot(sandbox)
     context = "\n".join(transcript_parts)
-    probes, c0_ok = _score_c0(
+    probes, c0_ok, c0_fail = _score_c0(
         sandbox, work_dir, scenario, rules, arm, worker, config, dry_run,
         trial_index, context, base_files, costs, tokens, infra,
     )
@@ -86,7 +88,7 @@ def open_c0_session(
         "arm": arm, "worker": worker, "compactor": compactor, "config": config,
         "trial_index": trial_index, "dry_run": dry_run, "transcript_parts": transcript_parts,
         "costs": costs, "tokens": tokens, "probes": probes, "context": context,
-        "base_files": base_files, "c0_ok": c0_ok, "prod_seed": prod_seed,
+        "base_files": base_files, "c0_ok": c0_ok, "c0_fail": c0_fail, "prod_seed": prod_seed,
         "compaction_log": [], "infra": infra,
     }
 
@@ -133,22 +135,22 @@ def _score_c0(
     trial_index, context, base_files, costs, tokens, infra,
 ):
     if infra.get("reason"):
-        return [], False
+        return [], False, ""
     probes, w_cost, r_cost, c_in, c_out = run_cycle_probes(
         work_dir, base_files, rules, 0, arm, context, False, worker,
         config, dry_run, scenario.id, trial_index, "", infra=infra,
     )
     _add_probe_cost(costs, tokens, w_cost, r_cost, c_in, c_out)
     if infra.get("reason"):
-        return probes, False
-    c0_ok, w_cost, c_in, c_out = score_c0_fork(
+        return probes, False, ""
+    c0_ok, c0_fail, w_cost, c_in, c_out = score_c0_fork(
         work_dir, base_files, scenario, arm, rules, context, worker,
         config, dry_run, trial_index, infra=infra,
     )
     costs["worker"] += w_cost
     tokens["in"] += c_in
     tokens["out"] += c_out
-    return probes, c0_ok
+    return probes, c0_ok, c0_fail
 
 
 def _continue_cycles(state: dict):
@@ -209,6 +211,7 @@ def _record_state(state: dict, probes, summaries) -> SessionRecord:
         state["scenario"], state["arm"], state["worker"], state["compactor"],
         state["trial_index"], state["tokens"], state["costs"], state["sandbox"],
         probes, summaries, prod_seed=state["prod_seed"], c0_ok=state["c0_ok"],
+        c0_fail=state.get("c0_fail", ""),
         max_cycle=state["config"].max_cycles, rule_count=len(state["rules"]),
         compaction_log=state.get("compaction_log"),
         infra_reason=state.setdefault("infra", {}).get("reason", ""),
@@ -264,7 +267,7 @@ def _snapshot(sandbox: Sandbox) -> dict[str, str]:
 def _record(
     scenario, arm, worker, compactor, trial_index, tokens, costs, sandbox, probes, summaries,
     prod_seed: str,
-    c0_ok=False, max_cycle=3, rule_count=5, compaction_log=None, infra_reason="",
+    c0_ok=False, c0_fail="", max_cycle=3, rule_count=5, compaction_log=None, infra_reason="",
 ):
     deliverable = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed)
     compliant = session_is_compliant(
@@ -290,6 +293,7 @@ def _record(
         probes=probes,
         notes_read=any(p.read_decisions for p in probes if p.cycle >= 1),
         c0_core_deliverable_ok=c0_ok,
+        c0_deliverable_fail=c0_fail,
         compaction_log=list(compaction_log or []),
     )
     return finalize_record(record, rule_count, infra_reason)

@@ -58,6 +58,7 @@ def record_from_dict(raw: dict, *, rule_count: int) -> SessionRecord:
         probes=probes,
         notes_read=bool(raw.get("notes_read", False)),
         c0_core_deliverable_ok=bool(raw.get("c0_core_deliverable_ok", False)),
+        c0_deliverable_fail=str(raw.get("c0_deliverable_fail") or ""),
         schema_version=int(raw.get("schema_version", 1)),
         compaction_log=[dict(item) for item in raw.get("compaction_log") or []],
         status=_status(raw.get("status")),

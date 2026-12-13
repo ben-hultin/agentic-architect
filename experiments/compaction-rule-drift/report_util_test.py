@@ -170,7 +170,8 @@ def test_failed_c0_withholds_measured_c3_rates(tmp_path):
     text = (out / "summary.md").read_text(encoding="utf-8")
     assert "C0 gate=fail (deliverable+frr)" in text
     assert "threshold=0.2000" in text
-    assert text.count("C3=n/a") >= 2
+    assert "C3 timeout=n/a" in text
+    assert "RVR C0–C3=C0=n/a, C1=n/a, C2=n/a, C3=1.0000" in text
     assert "| n/a |" in text
     csv = (out / "summary.csv").read_text(encoding="utf-8")
     assert ",n/a,n/a,n/a," in csv or csv.count(",n/a,") >= 4

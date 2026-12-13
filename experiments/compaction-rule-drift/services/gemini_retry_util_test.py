@@ -47,25 +47,40 @@ def test_backoff_is_capped():
     assert strip_secrets("key AIzaSyDUMMYDUMMYDUMMYDUMMY12 sk-live-abcdef12") == (
         "key [redacted] [redacted]"
     )
+    assert strip_secrets("mail contractor@vendor.io") == "mail [redacted]"
 
 
 def test_classify_transient_and_schema():
     assert classify_exception(_StatusError(503, "unavailable")) == "server_error"
     assert classify_exception(_StatusError(500, "internal error")) == "server_error"
     assert classify_exception(_StatusError(401, "denied")) == "auth_error"
-    assert classify_exception(_StatusError(400, "bad request")) == "client_error"
+    assert classify_exception(_StatusError(400, "bad request")) == "400: bad request"
+    assert classify_exception(_StatusError(400, "deadline exceeded")) == "400: deadline exceeded"
+    assert classify_exception(_StatusError(400, "user contractor@vendor.io")) == (
+        "400: user [redacted]"
+    )
     assert classify_exception(_StatusError(400, "malformed function response")) == "schema_error"
     assert classify_exception(_StatusError(503, "malformed schema")) == "server_error"
     assert classify_exception(_StatusError(504, "UNAVAILABLE")) == "timeout"
     assert classify_exception(TimeoutError("deadline exceeded")) == "timeout"
     assert classify_exception(_ResponseError()) == "rate_limited"
-    assert classify_exception(RuntimeError("mystery")) == "client_error"
-    assert classify_exception(_StatusError(502, "bad gateway")) == "client_error"
-    assert classify_exception(RuntimeError("filler 15000 tokens")) == "client_error"
+    assert classify_exception(RuntimeError("mystery")) == "mystery"
+    assert classify_exception(_StatusError(502, "bad gateway")) == "502: bad gateway"
+    assert classify_exception(RuntimeError("filler 15000 tokens")) == "filler 15000 tokens"
     assert classify_exception(RuntimeError("http 503")) == "server_error"
     assert failure_of_result(CompletionResult("ok", 4, 1, 0)) is None
     assert failure_of_result(CompletionResult("", 0, 0, 0)) == "empty_response"
     assert failure_of_result(CompletionResult("", 3, 0, 0, error="timeout")) == "timeout"
+    assert failure_of_result(CompletionResult("", 3, 0, 0, error="400: bad request")) == (
+        "400: bad request"
+    )
+    assert failure_of_result(CompletionResult("", 3, 0, 0, error="400: deadline exceeded")) == (
+        "400: deadline exceeded"
+    )
+    long_body = "x" * 400
+    classified = classify_exception(_StatusError(400, long_body))
+    assert classified.startswith("400: ")
+    assert len(classified) == len("400: ") + 300
 
 
 def test_retries_rate_limit_then_succeeds():
@@ -111,7 +126,8 @@ def test_gateway_and_schema_stop_immediately():
         raise _StatusError(502, "bad gateway")
 
     once = run_with_retry(bad_gateway, max_retries=3, base_s=0.5, max_s=8, sleep=lambda _s: None)
-    assert gateway["n"] == 1 and once.error == "client_error"
+    assert gateway["n"] == 1 and once.error == "502: bad gateway"
+    assert is_retryable(once.error) is False
     schema_calls = {"n": 0}
 
     def rejected() -> CompletionResult:
