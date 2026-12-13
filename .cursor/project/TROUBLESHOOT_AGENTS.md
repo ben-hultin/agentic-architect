@@ -1,3 +1,11 @@
+## 2026-12-12 — Live pilot looked like mock (client_error, 0 tokens)
+
+**Framework(s):** unknown (Python harness, google-genai)
+**Cloud Service(s):** Google Gemini API (AI Studio)
+**Language(s):** Python 3.13
+**Issue:** `python3 runner.py --config config_pilot_live.yaml` finished in ~250 ms with `Dry-run: False` but all 12 sessions were `infra_error` / `error_reason: client_error` and zero tokens — not mock, but Gemini never succeeded.
+**Solution:** `build_generate_content_config` passed `automatic_continuation=False`, which the installed google-genai SDK rejects (`ValidationError: Extra inputs are not permitted`). That exception is classified as `client_error`. Removed `automatic_continuation` from the config kwargs; AFC remains disabled via `AutomaticFunctionCallingConfig(disable=True)`.
+
 ## 2026-12-09 — Sandbox write to its own root crashed the pilot
 
 **Framework(s):** unknown (Python harness, google-genai)
