@@ -8,6 +8,7 @@ _SECRET = re.compile(
     r"(AIza[0-9A-Za-z\-_]{20,}|sk-[A-Za-z0-9_\-]{8,}|Bearer\s+\S+)",
     re.IGNORECASE,
 )
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _SCHEMA_MARKERS = (
     "function response",
     "function_response",
@@ -19,7 +20,8 @@ _SCHEMA_MARKERS = (
 
 
 def strip_secrets(text: str) -> str:
-    return _SECRET.sub("[redacted]", text)
+    cleaned = _SECRET.sub("[redacted]", text)
+    return _EMAIL.sub("[redacted]", cleaned)
 
 
 def backoff_delay_s(attempt: int, base_s: float, max_s: float) -> float:
@@ -31,18 +33,24 @@ def is_retryable(reason: str) -> bool:
 
 
 def classify_exception(exc: BaseException) -> str:
+    raw = strip_secrets(str(exc)).strip()
     message = f"{type(exc).__name__} {exc}".lower()
     code = _status_code(exc)
     if code in {429, 500, 503}:
         return _from_status(code) or "server_error"
-    if code == 504 or _is_timeout(message):
+    if code == 504:
+        return "timeout"
+    if code in {401, 403}:
+        return "auth_error"
+    if code is not None and _is_schema(message):
+        return "schema_error"
+    if code is not None:
+        return _client_reason(code, raw)
+    if _is_timeout(message):
         return "timeout"
     if _is_schema(message):
         return "schema_error"
-    coded = _from_status(code)
-    if coded:
-        return coded
-    return _from_message(message)
+    return _from_message(message, raw)
 
 
 def failure_of_result(result: CompletionResult) -> str | None:
@@ -116,10 +124,10 @@ def _with_error(result: CompletionResult, reason: str) -> CompletionResult:
 
 def _normalize_reason(raw: str) -> str:
     token = raw.strip()
-    known = RETRYABLE_REASONS | {"auth_error", "schema_error", "client_error"}
+    known = RETRYABLE_REASONS | {"auth_error", "schema_error"}
     if token in known:
         return token
-    return classify_exception(RuntimeError(token))
+    return token[:300] if token else "unknown_error"
 
 
 def _is_timeout(message: str) -> bool:
@@ -149,16 +157,21 @@ def _from_status(code: int | None) -> str | None:
         return "server_error"
     if code in {401, 403}:
         return "auth_error"
-    if code is not None:
-        return "client_error"
     return None
 
 
-def _from_message(message: str) -> str:
+def _from_message(message: str, raw: str) -> str:
     if _is_timeout(message):
         return "timeout"
     if re.search(r"\b429\b", message) or "rate limit" in message or "resource exhausted" in message:
         return "rate_limited"
     if re.search(r"\b503\b", message) or re.search(r"\b500\b", message):
         return "server_error"
-    return "client_error"
+    return raw[:300] if raw else "unknown_error"
+
+
+def _client_reason(code: int, raw: str) -> str:
+    body = raw[:300]
+    if not body:
+        return str(code)
+    return f"{code}: {body}"

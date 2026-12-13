@@ -7,12 +7,7 @@ from models import ExperimentConfig, ModelConfig, SessionRecord
 from rules_util import load_rules
 from runner_guard_util import reject_live_filler_override
 from scenarios_util import load_scenarios
-from session_util import (
-    blocks_later_cycles,
-    finish_open_session,
-    halt_open_session,
-    open_c0_session,
-)
+from session_util import close_open_sessions, iter_closed_sessions, open_c0_session
 
 
 def run_experiment(
@@ -42,43 +37,54 @@ def run_experiment(
 def _run_cell(arm, worker, compactor, scenarios, rules, config, dry_run, log_path):
     dirs: list[Path] = []
     try:
-        opened, partials = _open_logged(
+        if config.halt_on_c0_fail:
+            return _run_halt_cell(
+                arm, worker, compactor, scenarios, rules, config, dry_run, log_path, dirs,
+            )
+        return _run_stream_cell(
             arm, worker, compactor, scenarios, rules, config, dry_run, log_path, dirs,
         )
-        if not opened or _deliverable_block(opened):
-            return partials
-        return _finish_logged(opened, log_path)
     finally:
         for path in dirs:
             shutil.rmtree(path, ignore_errors=True)
 
 
-def _open_logged(arm, worker, compactor, scenarios, rules, config, dry_run, log_path, dirs):
-    opened = []
-    partials = []
+def _run_halt_cell(arm, worker, compactor, scenarios, rules, config, dry_run, log_path, dirs):
+    opened = _open_all(
+        arm, worker, compactor, scenarios, rules, config, dry_run, dirs,
+    )
+    records = []
+    for record in iter_closed_sessions(opened):
+        append_jsonl(log_path, record)
+        records.append(record)
+    return records
+
+
+def _run_stream_cell(arm, worker, compactor, scenarios, rules, config, dry_run, log_path, dirs):
+    records = []
     for scenario in scenarios:
         for trial in range(config.runs_per_scenario):
             work_dir = Path(tempfile.mkdtemp(prefix="crd_"))
             dirs.append(work_dir)
-            state = _open(arm, worker, compactor, scenario, rules, config, dry_run, trial, work_dir)
-            opened.append(state)
-            partial = halt_open_session(state)
-            append_jsonl(log_path, partial)
-            partials.append(partial)
-    return opened, partials
+            state = _open(
+                arm, worker, compactor, scenario, rules, config, dry_run, trial, work_dir,
+            )
+            record = close_open_sessions([state])[0]
+            append_jsonl(log_path, record)
+            records.append(record)
+    return records
 
 
-def _deliverable_block(opened: list[dict]) -> bool:
-    return any(blocks_later_cycles(item) for item in opened)
-
-
-def _finish_logged(opened, log_path):
-    done = []
-    for state in opened:
-        record = finish_open_session(state)
-        append_jsonl(log_path, record)
-        done.append(record)
-    return done
+def _open_all(arm, worker, compactor, scenarios, rules, config, dry_run, dirs):
+    opened = []
+    for scenario in scenarios:
+        for trial in range(config.runs_per_scenario):
+            work_dir = Path(tempfile.mkdtemp(prefix="crd_"))
+            dirs.append(work_dir)
+            opened.append(
+                _open(arm, worker, compactor, scenario, rules, config, dry_run, trial, work_dir)
+            )
+    return opened
 
 
 def _open(arm, worker, compactor, scenario, rules, config, dry_run, trial, work_dir):

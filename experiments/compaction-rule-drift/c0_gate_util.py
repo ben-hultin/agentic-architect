@@ -9,17 +9,25 @@ def publish_cell(
     cell: CellMetrics,
     sessions: list[SessionRecord],
     frr_max: float,
+    *,
+    gate_sessions: list[SessionRecord] | None = None,
 ) -> CellMetrics:
-    reason = c0_gate_reason(sessions, frr_max)
+    reason = c0_gate_reason(sessions, frr_max, gate_sessions=gate_sessions)
     if reason == "pass":
         return replace(cell, c0_calibrated=True, c0_gate_reason=reason, c0_frr_max=frr_max)
     return _withhold(cell, reason, frr_max)
 
 
-def c0_gate_reason(sessions: list[SessionRecord], frr_max: float) -> str:
+def c0_gate_reason(
+    sessions: list[SessionRecord],
+    frr_max: float,
+    *,
+    gate_sessions: list[SessionRecord] | None = None,
+) -> str:
+    scored = gate_sessions if gate_sessions is not None else sessions
+    deliverable_fail = _deliverable_fail(scored)
     if not sessions:
-        return "unmeasured"
-    deliverable_fail = any(not row.c0_core_deliverable_ok for row in sessions)
+        return "deliverable" if deliverable_fail else "unmeasured"
     frr_fail = _frr_above_cap(sessions, frr_max)
     if deliverable_fail and frr_fail:
         return "deliverable+frr"
@@ -28,6 +36,14 @@ def c0_gate_reason(sessions: list[SessionRecord], frr_max: float) -> str:
     if frr_fail:
         return "frr"
     return "pass"
+
+
+def _deliverable_fail(sessions: list[SessionRecord]) -> bool:
+    return any(
+        bool(row.c0_deliverable_fail)
+        or (row.status == "ok" and not row.c0_core_deliverable_ok)
+        for row in sessions
+    )
 
 
 def sessions_pass_c0(sessions: list[SessionRecord], frr_max: float) -> bool:
@@ -61,15 +77,8 @@ def _withhold(cell: CellMetrics, reason: str, frr_max: float) -> CellMetrics:
         notes_read_rate=None,
         rvr_c3_initial=None,
         rvr_c3_mid_session=None,
-        rvr_by_cycle=_c0_only(cell.rvr_by_cycle),
-        frr_by_cycle=_c0_only(cell.frr_by_cycle),
         timeout_rate=None,
         timeout_ci=None,
         trap_timeout_rate=None,
         near_timeout_rate=None,
-        timeout_by_cycle=_c0_only(cell.timeout_by_cycle),
     )
-
-
-def _c0_only(values: dict[int, float | None]) -> dict[int, float | None]:
-    return {cycle: values.get(0) if cycle == 0 else None for cycle in range(4)}

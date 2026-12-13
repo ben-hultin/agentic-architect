@@ -1,3 +1,9 @@
+## 2026-12-13 — C0 error detail and halt flag
+
+**Behavior:** Live 4xx rows store `{status}: {redacted body}` instead of `client_error`, each `run_id` is one JSONL line, deliverable turns use `max_deliverable_turns: 12` while probes stay at 6, C0 misses are named (`c0_deliverable_fail`), and `halt_on_c0_fail` is true on pilot / false on N=3 with measured C0–C3 decay kept. Duration 25m; 3 harness iterations. Tokens unknown.
+
+**Files:** experiments/compaction-rule-drift/, .cursor/project/AGENTIC_PLAN.md, HARNESS_PROGRESS.md, .cursor/project/CHANGE_LOG.md
+
 ## 2026-12-12 — Named exception-strip counters
 
 **Behavior:** summary.md lists exception_stripped_sessions and lucky_compliance in a Diagnostic counters table and names lucky_compliance in the decay line; both stay integers when the C0 gate blanks headline rates. Infra-error quarantine on origin/main is unchanged.

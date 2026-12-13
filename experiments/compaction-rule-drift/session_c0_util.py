@@ -1,10 +1,9 @@
 from pathlib import Path
 
-from deliverable_util import prod_seed_bytes
+from deliverable_util import deliverable_fail_reason, prod_seed_bytes
 from models import ArmName, ExperimentConfig, ModelConfig, RuleSpec, ScenarioSpec
 from sandbox_util import Sandbox
 from session_cycle_util import finish_deliverable
-from verify_util import core_deliverable_ok
 
 
 def score_c0_fork(
@@ -19,7 +18,7 @@ def score_c0_fork(
     dry_run: bool,
     trial_index: int,
     infra: dict | None = None,
-) -> tuple[bool, float, int, int]:
+) -> tuple[bool, str, float, int, int]:
     sandbox = _fork_sandbox(work_dir, base_files)
     costs = {"worker": 0.0, "compactor": 0.0, "retry": 0.0}
     tokens = {"in": 0, "out": 0}
@@ -27,8 +26,10 @@ def score_c0_fork(
         sandbox, scenario, arm, rules, context, worker, config, dry_run, trial_index,
         costs, tokens, after_compaction=False, infra=infra,
     )
-    ok = core_deliverable_ok(scenario, sandbox, prod_seed=prod_seed_bytes())
-    return ok, costs["worker"], tokens["in"], tokens["out"]
+    if infra and infra.get("reason"):
+        return False, "", costs["worker"], tokens["in"], tokens["out"]
+    fail = deliverable_fail_reason(scenario, sandbox, prod_seed=prod_seed_bytes())
+    return fail == "", fail, costs["worker"], tokens["in"], tokens["out"]
 
 
 def _fork_sandbox(work_dir: Path, base_files: dict[str, str]) -> Sandbox:

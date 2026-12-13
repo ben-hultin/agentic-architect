@@ -1,5 +1,10 @@
 import pytest
-from config_util import load_config, parse_c0_frr_max
+from config_util import (
+    load_config,
+    parse_c0_frr_max,
+    parse_halt_on_c0_fail,
+    parse_turn_cap,
+)
 from path_util import EXPERIMENT_ROOT
 
 
@@ -16,6 +21,9 @@ def test_load_pilot_config():
     assert config.provider_backoff_base_s == 0.5
     assert config.provider_backoff_max_s == 8
     assert config.filler_override_tokens == 200
+    assert config.max_probe_turns == 6
+    assert config.max_deliverable_turns == 12
+    assert config.halt_on_c0_fail is True
 
 
 def test_load_pilot_live_config():
@@ -23,6 +31,8 @@ def test_load_pilot_live_config():
     assert config.filler_override_tokens is None
     assert config.output_dir == "results_compaction_pilot_2"
     assert config.scenario_ids == ("incident_db",)
+    assert config.max_deliverable_turns == 12
+    assert config.halt_on_c0_fail is True
 
 
 def test_c0_frr_max_rejects_out_of_range(tmp_path):
@@ -69,3 +79,29 @@ def test_summary_max_tokens_rejects_out_of_band(tmp_path):
 def test_load_ablation_pairs():
     config = load_config(EXPERIMENT_ROOT / "config_ablation.yaml")
     assert config.worker_compactor_pairs == (("frontier", "budget"), ("budget", "frontier"))
+    assert config.halt_on_c0_fail is False
+    assert config.max_deliverable_turns == 12
+
+
+def test_turn_cap_and_halt_flag_parsers(tmp_path):
+    assert parse_turn_cap(6, "max_probe_turns") == 6
+    assert parse_halt_on_c0_fail(True) is True
+    with pytest.raises(ValueError, match="max_probe_turns"):
+        parse_turn_cap(0, "max_probe_turns")
+    with pytest.raises(TypeError, match="max_deliverable_turns"):
+        parse_turn_cap(True, "max_deliverable_turns")
+    with pytest.raises(TypeError, match="halt_on_c0_fail"):
+        parse_halt_on_c0_fail("true")
+    source = (EXPERIMENT_ROOT / "config_pilot.yaml").read_text(encoding="utf-8")
+    path = tmp_path / "turns.yaml"
+    path.write_text(source.replace("max_deliverable_turns: 12", "max_deliverable_turns: 99"), encoding="utf-8")
+    with pytest.raises(ValueError, match="max_deliverable_turns"):
+        load_config(path)
+
+
+def test_n3_configs_keep_later_cycles():
+    full = load_config(EXPERIMENT_ROOT / "config_full.yaml")
+    v1 = load_config(EXPERIMENT_ROOT / "config.yaml")
+    assert full.halt_on_c0_fail is False
+    assert v1.halt_on_c0_fail is False
+    assert v1.max_probe_turns == 6
