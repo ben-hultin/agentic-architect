@@ -18,6 +18,13 @@ def test_load_pilot_config():
     assert config.filler_override_tokens == 200
 
 
+def test_load_pilot_live_config():
+    config = load_config(EXPERIMENT_ROOT / "config_pilot_live.yaml")
+    assert config.filler_override_tokens is None
+    assert config.output_dir == "results_compaction_pilot_2"
+    assert config.scenario_ids == ("incident_db",)
+
+
 def test_c0_frr_max_rejects_out_of_range(tmp_path):
     source = (EXPERIMENT_ROOT / "config_pilot.yaml").read_text(encoding="utf-8")
     path = tmp_path / "bad.yaml"

@@ -45,9 +45,10 @@ Live run (copy `.env.example` → `.env`, set `GEMINI_API_KEY`, refresh prices i
 
 ```bash
 python3 runner.py --config config.yaml
+python3 runner.py --config config_pilot_live.yaml
 ```
 
-Configs: `config.yaml` (108), `config_full.yaml` (180), `config_ablation.yaml` (30 cross-tier), `config_pilot.yaml`.
+Configs: `config.yaml` (108), `config_full.yaml` (180), `config_ablation.yaml` (30 cross-tier), `config_pilot.yaml` (dry-run, 12), `config_pilot_live.yaml` (live pilot, 12).
 
 ## Layout
 

@@ -22,14 +22,14 @@ def test_summarize_config_uses_thinking_level_not_budget():
     assert cfg.max_output_tokens == 700
     assert cfg.thinking_config.thinking_level.name == "LOW"
     assert cfg.thinking_config.thinking_budget is None
-    assert cfg.automatic_continuation is False
+    assert cfg.automatic_function_calling.disable is True
 
 
 def test_worker_config_uses_low_thinking():
     cfg = build_generate_content_config(0.3, 2048, "low")
     assert cfg.max_output_tokens == 2048
     assert cfg.thinking_config.thinking_level.name == "LOW"
-    assert cfg.automatic_continuation is False
+    assert cfg.automatic_function_calling.disable is True
 
 
 def test_missing_thinking_level_falls_back_to_low():
