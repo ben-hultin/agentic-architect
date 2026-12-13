@@ -41,7 +41,7 @@ def _cells(sessions: list[SessionRecord], rules, c0_frr_max: float) -> list[Cell
             usable,
             rules_count_exception_stripped=exception_stripped_sessions(usable, rules),
         )
-        published.append(publish_cell(raw, usable, c0_frr_max))
+        published.append(publish_cell(raw, usable, c0_frr_max, gate_sessions=bucket))
     return published
 
 

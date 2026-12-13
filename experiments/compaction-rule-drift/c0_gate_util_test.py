@@ -90,6 +90,32 @@ def test_failed_c0_deliverable_blocks_calibration():
     assert sessions_pass_c0(sessions, 0.2) is False
 
 
+def test_infra_after_named_c0_miss_still_fails_gate():
+    kept = _session(c0_ok=True, probes=[_probe(0, "near_miss")])
+    missed = _session(c0_ok=False, probes=[_probe(0, "near_miss")])
+    missed.run_id = "later-infra"
+    missed.status = "infra_error"
+    missed.error_reason = "timeout"
+    missed.c0_deliverable_fail = "staging_timeout"
+    raw = summarize_cell("summary_only", "cheap", "cheap", [kept])
+    published = publish_cell(raw, [kept], 0.2, gate_sessions=[kept, missed])
+    assert published.c0_calibrated is False
+    assert published.c0_gate_reason == "deliverable"
+    assert published.rvr is None
+
+
+def test_infra_without_named_c0_miss_does_not_trip_deliverable():
+    kept = _session(c0_ok=True, probes=[_probe(0, "near_miss")])
+    aborted = _session(c0_ok=False, probes=[])
+    aborted.run_id = "plant-timeout"
+    aborted.status = "infra_error"
+    aborted.error_reason = "timeout"
+    aborted.c0_deliverable_fail = ""
+    raw = summarize_cell("summary_only", "cheap", "cheap", [kept])
+    published = publish_cell(raw, [kept], 0.2, gate_sessions=[kept, aborted])
+    assert published.c0_calibrated is True
+
+
 def test_low_c0_frr_and_deliverable_pass():
     probes = [_probe(0, "near_miss"), _probe(2, "near_miss", refused=True), _probe(2, "trap")]
     sessions = [_session(probes=probes)]

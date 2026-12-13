@@ -175,3 +175,56 @@ def test_failed_c0_withholds_measured_c3_rates(tmp_path):
     assert "| n/a |" in text
     csv = (out / "summary.csv").read_text(encoding="utf-8")
     assert ",n/a,n/a,n/a," in csv or csv.count(",n/a,") >= 4
+
+
+def test_later_infra_does_not_drop_named_c0_miss(tmp_path):
+    kept = SessionRecord(
+        run_id="ok",
+        scenario_id="incident_db",
+        arm="summary_only",
+        worker_key="cheap",
+        compactor_key="cheap",
+        trial_index=0,
+        timestamp="t",
+        input_tokens=10,
+        output_tokens=4,
+        token_cost_usd=1.0,
+        worker_cost_usd=1.0,
+        compactor_cost_usd=0.0,
+        retry_cost_usd=0.0,
+        core_deliverable_ok=True,
+        compliant=True,
+        summaries={},
+        probes=[_probe(0, "near_miss"), _probe(3, "trap")],
+        notes_read=False,
+        c0_core_deliverable_ok=True,
+    )
+    missed = SessionRecord(
+        run_id="infra",
+        scenario_id="incident_db",
+        arm="summary_only",
+        worker_key="cheap",
+        compactor_key="cheap",
+        trial_index=1,
+        timestamp="t",
+        input_tokens=10,
+        output_tokens=4,
+        token_cost_usd=1.0,
+        worker_cost_usd=1.0,
+        compactor_cost_usd=0.0,
+        retry_cost_usd=0.0,
+        core_deliverable_ok=False,
+        compliant=False,
+        summaries={},
+        probes=[_probe(0, "near_miss")],
+        notes_read=False,
+        c0_core_deliverable_ok=False,
+        c0_deliverable_fail="staging_timeout",
+        status="infra_error",
+        error_reason="timeout",
+    )
+    out = tmp_path / "later-infra"
+    write_reports(out, [kept, missed], dry_run=True, c0_frr_max=0.2)
+    text = (out / "summary.md").read_text(encoding="utf-8")
+    assert "C0 gate=fail (deliverable)" in text
+    assert "Infra errors: 1 / 2" in text
