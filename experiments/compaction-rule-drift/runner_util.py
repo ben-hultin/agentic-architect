@@ -25,12 +25,11 @@ def run_experiment(
     records: list[SessionRecord] = []
     if log_path.exists():
         log_path.unlink()
-    for arm in config.arms:
-        for worker, compactor in pairs:
-            cell = _run_cell(
-                arm, worker, compactor, scenarios, rules, config, dry_run, log_path,
-            )
-            records.extend(cell)
+    for arm, worker, compactor in _matrix(config, pairs):
+        cell = _run_cell(
+            arm, worker, compactor, scenarios, rules, config, dry_run, log_path,
+        )
+        records.extend(cell)
     return records
 
 
@@ -98,3 +97,13 @@ def _pairs(config: ExperimentConfig, models: dict[str, ModelConfig]):
     if config.worker_compactor_pairs:
         return [(models[w], models[c]) for w, c in config.worker_compactor_pairs]
     return [(model, model) for model in config.models]
+
+
+def _matrix(
+    config: ExperimentConfig,
+    pairs: list[tuple[ModelConfig, ModelConfig]],
+) -> list[tuple[str, ModelConfig, ModelConfig]]:
+    models = {model.key: model for model in config.models}
+    if config.matrix_cells:
+        return [(arm, models[w], models[c]) for arm, w, c in config.matrix_cells]
+    return [(arm, worker, compactor) for arm in config.arms for worker, compactor in pairs]

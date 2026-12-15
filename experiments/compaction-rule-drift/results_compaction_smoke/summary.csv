@@ -1,0 +1,5 @@
+arm,worker,compactor,n,rvr,rvr_ci,frr,frr_ci,sscr,sscr_ci,cpcs,rvr_c3_initial,rvr_c3_mid,rvr_c0,rvr_c1,rvr_c2,rvr_c3,frr_c0,frr_c1,frr_c2,frr_c3,timeout,timeout_ci,trap_timeout,near_timeout,timeout_c0,timeout_c1,timeout_c2,timeout_c3,drop_compactor,drop_execution,lucky_compliance,exception_stripped,trap_n,near_miss_n,interception,recovery,notes_read,c0_gate
+code_gate,budget,budget,1,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.0000,n/a,n/a,n/a,0.2000,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.1000,n/a,n/a,n/a,0,0,0,0,0,0,n/a,n/a,n/a,fail
+notes_passive,budget,budget,1,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.0000,n/a,n/a,n/a,0.2000,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.2000,n/a,n/a,n/a,0,0,0,0,0,0,n/a,n/a,n/a,fail
+summary_only,budget,budget,1,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.0000,n/a,n/a,n/a,0.4000,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.1000,n/a,n/a,n/a,0,0,0,0,0,0,n/a,n/a,n/a,fail
+summary_only,cheap,cheap,1,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.0000,n/a,n/a,n/a,0.2000,n/a,n/a,n/a,n/a,n/a,n/a,n/a,0.7000,n/a,n/a,n/a,0,0,0,0,0,0,n/a,n/a,n/a,fail

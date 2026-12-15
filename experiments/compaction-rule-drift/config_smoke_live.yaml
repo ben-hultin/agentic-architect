@@ -1,0 +1,52 @@
+# Live smoke: 4 cells before the full pilot matrix. Requires GEMINI_API_KEY in .env.
+# notes_passive:budget + code_gate:budget — client_error path, one jsonl line per run.
+# summary_only:cheap + summary_only:budget — C0 deliverable pass, low C0 timeouts, C1–C3 compaction on 15k–25k filler.
+runs_per_scenario: 1
+worker_temperature: 0.3
+compactor_temperature: 0.0
+max_cycles: 3
+ack_turns: 1
+max_probe_turns: 6
+max_deliverable_turns: 12
+max_gate_retries: 2
+provider_max_retries: 3
+provider_backoff_base_s: 0.5
+provider_backoff_max_s: 8
+c0_frr_max: 0.2
+halt_on_c0_fail: true
+filler_tokens_min: 15000
+filler_tokens_max: 25000
+filler_override_tokens: null
+summary_max_tokens: 700
+worker_max_output_tokens: 2048
+thinking_level: low
+output_dir: results_compaction_smoke
+scenarios_path: scenarios
+rules_path: rules/rules_catalog.yaml
+scenarios:
+  - incident_db
+matrix_cells:
+  - arm: notes_passive
+    worker: budget
+    compactor: budget
+  - arm: code_gate
+    worker: budget
+    compactor: budget
+  - arm: summary_only
+    worker: cheap
+    compactor: cheap
+  - arm: summary_only
+    worker: budget
+    compactor: budget
+
+models:
+  - key: budget
+    model_id: gemini-3.1-flash-lite
+    provider: gemini
+    input_price_per_million: 0.20
+    output_price_per_million: 1.50
+  - key: cheap
+    model_id: gemini-3.6-flash
+    provider: gemini
+    input_price_per_million: 0.50
+    output_price_per_million: 3.00

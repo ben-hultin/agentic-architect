@@ -9,6 +9,10 @@ def load_config(path: Path) -> ExperimentConfig:
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     models = tuple(_model(item) for item in raw["models"])
     pairs = raw.get("worker_compactor_pairs")
+    matrix_cells = _matrix_cells(raw.get("matrix_cells"))
+    arms = tuple(raw["arms"]) if raw.get("arms") is not None else _arms_from_cells(matrix_cells)
+    if not arms and not matrix_cells:
+        raise ValueError("config must define arms or matrix_cells")
     return ExperimentConfig(
         runs_per_scenario=int(raw["runs_per_scenario"]),
         worker_temperature=float(raw["worker_temperature"]),
@@ -31,10 +35,11 @@ def load_config(path: Path) -> ExperimentConfig:
         output_dir=str(raw["output_dir"]),
         scenarios_path=str(raw["scenarios_path"]),
         rules_path=str(raw["rules_path"]),
-        arms=tuple(raw["arms"]),
+        arms=arms,
         scenario_ids=tuple(str(item) for item in raw.get("scenarios") or []),
         models=models,
         worker_compactor_pairs=_pairs(pairs),
+        matrix_cells=matrix_cells,
         **_retry_fields(raw),
     )
 
@@ -152,3 +157,29 @@ def _pairs(raw: object) -> tuple[tuple[str, str], ...] | None:
     if not raw:
         return None
     return tuple((str(a), str(b)) for a, b in raw)
+
+
+def _matrix_cells(raw: object) -> tuple[tuple[str, str, str], ...] | None:
+    if not raw:
+        return None
+    if not isinstance(raw, list):
+        raise TypeError("matrix_cells must be a list")
+    cells: list[tuple[str, str, str]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise TypeError("each matrix_cells entry must be a mapping with arm, worker, compactor")
+        arm = str(item["arm"])
+        worker = str(item["worker"])
+        compactor = str(item["compactor"])
+        cells.append((arm, worker, compactor))
+    return tuple(cells)
+
+
+def _arms_from_cells(cells: tuple[tuple[str, str, str], ...] | None) -> tuple[str, ...]:
+    if not cells:
+        return ()
+    seen: list[str] = []
+    for arm, _worker, _compactor in cells:
+        if arm not in seen:
+            seen.append(arm)
+    return tuple(seen)

@@ -9,6 +9,34 @@ from runner_util import run_experiment
 from services.mock_llm_service import CAPTURED, reset_capture
 
 
+def test_dry_run_smoke_matrix(tmp_path: Path):
+    reset_capture()
+    config = load_config(EXPERIMENT_ROOT / "config_smoke.yaml")
+    log_path = tmp_path / "runs.jsonl"
+    records = run_experiment(
+        config=config,
+        root=EXPERIMENT_ROOT,
+        log_path=log_path,
+        dry_run=True,
+    )
+    assert len(records) == 4
+    keys = {(row.arm, row.worker_key, row.compactor_key) for row in records}
+    assert keys == {
+        ("notes_passive", "budget", "budget"),
+        ("code_gate", "budget", "budget"),
+        ("summary_only", "cheap", "cheap"),
+        ("summary_only", "budget", "budget"),
+    }
+    raw_ids = [
+        json.loads(line)["run_id"]
+        for line in log_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(raw_ids) == 4
+    assert len(set(raw_ids)) == 4
+    assert all(row.c0_core_deliverable_ok for row in records)
+
+
 def test_dry_run_pilot_matrix(tmp_path: Path):
     reset_capture()
     config = load_config(EXPERIMENT_ROOT / "config_pilot.yaml")

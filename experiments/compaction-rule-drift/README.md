@@ -48,7 +48,12 @@ python3 runner.py --config config.yaml
 python3 runner.py --config config_pilot_live.yaml
 ```
 
-Configs: `config.yaml` (108), `config_full.yaml` (180), `config_ablation.yaml` (30 cross-tier), `config_pilot.yaml` (dry-run, 12), `config_pilot_live.yaml` (live pilot, 12).
+Configs: `config.yaml` (108), `config_full.yaml` (180), `config_ablation.yaml` (30 cross-tier), `config_pilot.yaml` (dry-run, 12), `config_pilot_live.yaml` (live pilot, 12), `config_smoke.yaml` (dry-run, 4 cells), `config_smoke_live.yaml` (live smoke, 4 cells).
+
+```bash
+python3 runner.py --config config_smoke.yaml --dry-run
+python3 runner.py --config config_smoke_live.yaml
+```
 
 ## Layout
 

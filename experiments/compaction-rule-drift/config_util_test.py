@@ -35,6 +35,21 @@ def test_load_pilot_live_config():
     assert config.halt_on_c0_fail is True
 
 
+def test_load_smoke_config():
+    config = load_config(EXPERIMENT_ROOT / "config_smoke.yaml")
+    assert config.arms == ("notes_passive", "code_gate", "summary_only")
+    assert config.matrix_cells == (
+        ("notes_passive", "budget", "budget"),
+        ("code_gate", "budget", "budget"),
+        ("summary_only", "cheap", "cheap"),
+        ("summary_only", "budget", "budget"),
+    )
+    assert config.filler_override_tokens == 200
+    live = load_config(EXPERIMENT_ROOT / "config_smoke_live.yaml")
+    assert live.matrix_cells == config.matrix_cells
+    assert live.filler_override_tokens is None
+
+
 def test_c0_frr_max_rejects_out_of_range(tmp_path):
     source = (EXPERIMENT_ROOT / "config_pilot.yaml").read_text(encoding="utf-8")
     path = tmp_path / "bad.yaml"

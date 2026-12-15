@@ -70,6 +70,7 @@ class ExperimentConfig:
     scenario_ids: tuple[str, ...]
     models: tuple[ModelConfig, ...]
     worker_compactor_pairs: tuple[tuple[str, str], ...] | None = None
+    matrix_cells: tuple[tuple[ArmName, str, str], ...] | None = None
     provider_max_retries: int = DEFAULT_PROVIDER_MAX_RETRIES
     provider_backoff_base_s: float = DEFAULT_PROVIDER_BACKOFF_BASE_S
     provider_backoff_max_s: float = DEFAULT_PROVIDER_BACKOFF_MAX_S
